@@ -3,40 +3,40 @@
 version = 3
 
 [[package]]
-name = "xavd-cli"
+name = "sarvadrishti-cli"
 version = "0.1.0"
 dependencies = [
- "xavd-dev",
- "xavd-hv",
- "xavd-img",
- "xavd-loader",
- "xavd-trace",
- "xavd-virtio",
+ "sarvadrishti-dev",
+ "sarvadrishti-hv",
+ "sarvadrishti-img",
+ "sarvadrishti-loader",
+ "sarvadrishti-trace",
+ "sarvadrishti-virtio",
 ]
 
 [[package]]
-name = "xavd-dev"
+name = "sarvadrishti-dev"
 version = "0.1.0"
 
 [[package]]
-name = "xavd-hv"
+name = "sarvadrishti-hv"
 version = "0.1.0"
 
 [[package]]
-name = "xavd-img"
+name = "sarvadrishti-img"
 version = "0.1.0"
 
 [[package]]
-name = "xavd-loader"
+name = "sarvadrishti-loader"
 version = "0.1.0"
 dependencies = [
- "xavd-img",
+ "sarvadrishti-img",
 ]
 
 [[package]]
-name = "xavd-trace"
+name = "sarvadrishti-trace"
 version = "0.1.0"
 
 [[package]]
-name = "xavd-virtio"
+name = "sarvadrishti-virtio"
 version = "0.1.0"

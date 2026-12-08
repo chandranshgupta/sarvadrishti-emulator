@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# xavd vs Android Emulator (AVD) benchmark, same machine, same system image.
+# sarvadrishti vs Android Emulator (AVD) benchmark, same machine, same system image.
 #
 # Method (Google's qemu-android scripts/boottime.py approach):
 #   - clock starts at process launch; poll `getprop sys.boot_completed` every 0.2 s
-#   - true cold boot (AVD: -no-snapshot; xavd has no snapshots)
+#   - true cold boot (AVD: -no-snapshot; sarvadrishti has no snapshots)
 #   - after boot + 20 s settle: Settings app cold start via `am start -W` (TotalTime),
 #     force-stop between runs
 #   - N runs per configuration, report median + min/max
@@ -30,13 +30,13 @@ app_start() { # serial -> median TotalTime of 3 Settings cold starts
   printf '%s\n' "${v[@]}" | grep -E '^[0-9]+$' | median
 }
 
-run_xavd() {
+run_sarvadrishti() {
   local i="$1" t0 ms a
-  t0=$(now_ms); xavd_start "$OUT/xavd_$i.log"
+  t0=$(now_ms); sarvadrishti_start "$OUT/sarvadrishti_$i.log"
   ms=$(wait_boot "$SERIAL" "$t0" 400) || ms=TIMEOUT
   sleep 20; a=$(app_start "$SERIAL")
-  echo "xavd,$i,$ms,$a" >> "$CSV"; echo "xavd run $i: boot ${ms} ms, Settings ${a} ms"
-  xavd_stop >/dev/null
+  echo "sarvadrishti,$i,$ms,$a" >> "$CSV"; echo "sarvadrishti run $i: boot ${ms} ms, Settings ${a} ms"
+  sarvadrishti_stop >/dev/null
 }
 
 run_avd() { # name extra-args...
@@ -53,15 +53,15 @@ run_avd() { # name extra-args...
   sleep 3
 }
 
-xavd_running && { echo "stop xavd first"; exit 2; }
-for i in $(seq 1 "$RUNS"); do run_xavd "$i"; done
+sarvadrishti_running && { echo "stop sarvadrishti first"; exit 2; }
+for i in $(seq 1 "$RUNS"); do run_sarvadrishti "$i"; done
 for i in $(seq 1 "$RUNS"); do run_avd avd_default "$i"; done
 for i in $(seq 1 "$RUNS"); do run_avd avd_matched "$i" -cores 1 -memory 3072 -gpu swiftshader_indirect; done
 
 echo
 echo "| Config | Cold boot median (min–max) | Settings cold start median |"
 echo "|---|---|---|"
-for c in xavd avd_default avd_matched; do
+for c in sarvadrishti avd_default avd_matched; do
   b=$(awk -F, -v c=$c '$1==c && $3 ~ /^[0-9]+$/ {print $3}' "$CSV")
   a=$(awk -F, -v c=$c '$1==c && $4 ~ /^[0-9.]+$/ {print $4}' "$CSV")
   echo "| $c | $(echo "$b" | median) ms ($(echo "$b" | sort -n | head -1)–$(echo "$b" | sort -n | tail -1)) | $(echo "$a" | median) ms |"

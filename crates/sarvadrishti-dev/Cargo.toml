@@ -1,0 +1,9 @@
+[package]
+name = "sarvadrishti-dev"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Legacy x86 devices for sarvadrishti: 8253/8254 PIT and 8259 PIC, driven from I/O port exits"
+
+[dependencies]

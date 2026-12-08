@@ -2,15 +2,15 @@
 # Normal phone start: persistent disks (target/disks, including the private system.raw copy),
 # RTX renderer, phone window, then `adb root` so /system edits work.
 # Hinglish: ek command se phone chalu; band karne ke liye pill ka X (clean shutdown).
-# Usage: scripts/start.sh [extra xavd flags, e.g. --vcpus 2]
+# Usage: scripts/start.sh [extra sarvadrishti flags, e.g. --vcpus 2]
 set -u
 . "$(dirname "$0")/lib.sh"
-unset XAVD_COW
+unset SARVADRISHTI_COW
 export DISKS="$ROOT/target/disks"
 mkdir -p "$ROOT/target/run"
-xavd_running && { echo "xavd is already running (serial $SERIAL)"; exit 0; }
+sarvadrishti_running && { echo "sarvadrishti is already running (serial $SERIAL)"; exit 0; }
 t0=$(now_ms)
-xavd_start "$ROOT/target/run/phone.log" --memory-mb 3072 --gpu-gl host --window "$@"
+sarvadrishti_start "$ROOT/target/run/phone.log" --memory-mb 3072 --gpu-gl host --window "$@"
 ms=$(wait_boot "$SERIAL" "$t0" 400) || { echo "boot failed: $ms (log: target/run/phone.log)"; exit 1; }
 timeout 30 "$ADB" -s "$SERIAL" root >/dev/null 2>&1; sleep 5
 timeout 10 "$ADB" connect "$SERIAL" >/dev/null 2>&1

@@ -1,0 +1,23 @@
+[package]
+name = "sarvadrishti-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "sarvadrishti — inspect AVD images, and boot them on WHPX"
+
+[[bin]]
+name = "sarvadrishti"
+path = "src/main.rs"
+
+[[bin]]
+name = "sarvadrishti-open"
+path = "src/open.rs"
+
+[dependencies]
+sarvadrishti-img = { path = "../sarvadrishti-img" }
+sarvadrishti-loader = { path = "../sarvadrishti-loader" }
+sarvadrishti-hv = { path = "../sarvadrishti-hv" }
+sarvadrishti-dev = { path = "../sarvadrishti-dev" }
+sarvadrishti-virtio = { path = "../sarvadrishti-virtio" }
+sarvadrishti-trace = { path = "../sarvadrishti-trace" }

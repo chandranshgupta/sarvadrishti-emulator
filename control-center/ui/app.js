@@ -1,4 +1,4 @@
-// xavd Control Center UI. Sirf dikhata hai; commands backend ke through runtime ko jaate hain.
+// sarvadrishti Control Center UI. Sirf dikhata hai; commands backend ke through runtime ko jaate hain.
 // Saara text DOM me textContent se jaata hai (HTML injection ka rasta nahi).
 'use strict';
 const { invoke } = window.__TAURI__.core;
@@ -103,13 +103,13 @@ async function selectRun(id) {
 }
 function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = 'pill ' + (cls || ''); }
 
-listen('xavd-lines', (ev) => {
+listen('sarvadrishti-lines', (ev) => {
   const { run, lines, token: t } = ev.payload;
   if (run !== current || token === null || t !== token) return;
   for (const l of lines) process(l);
   setStatus('live', 'live');
 });
-listen('xavd-closed', (ev) => {
+listen('sarvadrishti-closed', (ev) => {
   if (ev.payload.run !== current || ev.payload.token !== token) return;
   data.closed = true; setStatus(data.ended ? 'run ended' : 'connection closed', data.ended ? '' : 'bad'); dirty = true;
 });
@@ -155,8 +155,8 @@ function renderLive() {
   if (!last) { cards.append(h('div', { class: 'muted' }, current ? 'Waiting for the first counters (one per second)…' : '')); return; }
   const num = (v, d = 1) => (v == null ? '–' : Number(v).toFixed(d));
   cards.append(
-    card('Host CPU (xavd)', num(last.host_cpu_pct), '% of 1 core', cs.map((c) => c.host_cpu_pct || 0)),
-    card('Host memory (xavd)', num((last.host_working_set || 0) / 2 ** 20, 0), 'MB', cs.map((c) => (c.host_working_set || 0) / 2 ** 20)),
+    card('Host CPU (sarvadrishti)', num(last.host_cpu_pct), '% of 1 core', cs.map((c) => c.host_cpu_pct || 0)),
+    card('Host memory (sarvadrishti)', num((last.host_working_set || 0) / 2 ** 20, 0), 'MB', cs.map((c) => (c.host_working_set || 0) / 2 ** 20)),
     card('VM exits', num(sumKeys(last, /^exit_.*_per_s$/), 0), '/s', cs.map((c) => sumKeys(c, /^exit_.*_per_s$/))),
     card('Disk read', fmtBytes(rates(/^disk\d+_read$/).at(-1) || 0), '/s', rates(/^disk\d+_read$/)),
     card('Disk write', fmtBytes(rates(/^disk\d+_written$/).at(-1) || 0), '/s', rates(/^disk\d+_written$/)),

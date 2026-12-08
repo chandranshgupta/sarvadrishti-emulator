@@ -1,0 +1,9 @@
+[package]
+name = "sarvadrishti-hv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "WHPX (Windows Hypervisor Platform) partition, vCPU and guest-memory binding"
+
+[dependencies]

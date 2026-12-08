@@ -1,4 +1,4 @@
-# Running ARM64 apps in xavd (user-installed translation package)
+# Running ARM64 apps in sarvadrishti (user-installed translation package)
 
 Status: **working (2026-12-01).** `--install` ran and `--verify` passed. Shadow Fight 2 v2.45.0
 (arm64-v8a only) installed with `primaryCpuAbi=arm64-v8a`, opened and played (user-confirmed).
@@ -19,9 +19,9 @@ third-party prebuilts, not covered by the repo's MIT licence.
   runner, `ndk_translation.rc`, linker configs. ARM64 only; no 32-bit ARM.
 - The package's own `scripts/native_bridge.py` refuses non-Genymotion devices (it requires
   `ro.genymotion.version`) and would also advertise 32-bit `x86`, which this x86_64-only image
-  lacks. So xavd uses its own installer, `scripts/arm-install.sh`.
+  lacks. So sarvadrishti uses its own installer, `scripts/arm-install.sh`.
 
-## What xavd provides
+## What sarvadrishti provides
 
 - `adb root` (userdebug image) and `adb remount` (overlays on `/system`, `/vendor`, `/product`,
   `/system_ext`), persisted in `target/disks/system.raw`. Google's SDK image is never modified.
@@ -67,5 +67,5 @@ copy `target/disks/` somewhere safe if you want a full-disk fallback.
 
 - Upstream says no runtime verification has been done. Its Android 13/14 payloads are the
   Android 12 build.
-- Modded APKs from unknown sources can contain malware. xavd isolates Android from Windows, but
+- Modded APKs from unknown sources can contain malware. sarvadrishti isolates Android from Windows, but
   do not sign into real accounts inside it.

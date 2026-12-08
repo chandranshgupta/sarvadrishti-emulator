@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Fair comparison + low-end simulation + capability checks, xavd vs Android Emulator.
+# Fair comparison + low-end simulation + capability checks, sarvadrishti vs Android Emulator.
 # Results: target/report/results.csv, caps.txt. See docs/benchmark-report.md.
 #
-#   fair    : xavd copy-on-write from pristine disks (= AVD -read-only), 3 runs
+#   fair    : sarvadrishti copy-on-write from pristine disks (= AVD -read-only), 3 runs
 #   lowend  : both pinned to 2 host cores (affinity 0x3), 2 GB guest RAM, 2 runs each
 #   caps    : host-loopback isolation probe + DNS visibility (1 run each)
 set -u
@@ -14,7 +14,7 @@ mkdir -p "$OUT"
 CSV="$OUT/results.csv"
 [ -f "$CSV" ] || echo "scenario,run,boot_ms,app_start_ms,peak_host_mb" > "$CSV"
 CAPS="$OUT/caps.txt"
-export XAVD_DISKS="$ROOT/target/disks/pristine" DISKS="$ROOT/target/disks/pristine" XAVD_COW=1
+export SARVADRISHTI_DISKS="$ROOT/target/disks/pristine" DISKS="$ROOT/target/disks/pristine" SARVADRISHTI_COW=1
 
 app_start() {
   local s="$1" v=()
@@ -39,17 +39,17 @@ probe_host() { # serial -> "reachable" / "blocked"
   [[ "$r" == *HOST-SECRET-42* ]] && echo reachable || echo blocked
 }
 
-run_xavd() { # scenario run mem affinity
+run_sarvadrishti() { # scenario run mem affinity
   local sc="$1" i="$2" mem="$3" aff="$4" t0 ms a pk
-  t0=$(now_ms); xavd_start "$OUT/${sc}_$i.log" --memory-mb "$mem" --dns-log "$(winpath "$OUT/${sc}_${i}_dns.txt")"
-  [ "$aff" != "-" ] && pin_affinity xavd "$aff" >/dev/null
+  t0=$(now_ms); sarvadrishti_start "$OUT/${sc}_$i.log" --memory-mb "$mem" --dns-log "$(winpath "$OUT/${sc}_${i}_dns.txt")"
+  [ "$aff" != "-" ] && pin_affinity sarvadrishti "$aff" >/dev/null
   ms=$(wait_boot "$SERIAL" "$t0" 400) || ms=TIMEOUT
-  sleep 20; a=$(app_start "$SERIAL"); pk=$(peak_mb xavd)
-  if [ "${CAPS_RUN:-0}" = "1" ]; then echo "xavd host-loopback (10.0.2.2:18080): $(probe_host "$SERIAL")" >> "$CAPS"; fi
+  sleep 20; a=$(app_start "$SERIAL"); pk=$(peak_mb sarvadrishti)
+  if [ "${CAPS_RUN:-0}" = "1" ]; then echo "sarvadrishti host-loopback (10.0.2.2:18080): $(probe_host "$SERIAL")" >> "$CAPS"; fi
   echo "$sc,$i,$ms,$a,$pk" >> "$CSV"; echo "$sc run $i: boot ${ms} ms, Settings ${a} ms, peak ${pk} MB"
-  xavd_stop >/dev/null
+  sarvadrishti_stop >/dev/null
   if [ "${CAPS_RUN:-0}" = "1" ]; then
-    echo "xavd DNS domains seen during boot: $(wc -l < "$OUT/${sc}_${i}_dns.txt" 2>/dev/null || echo 0) (file ${sc}_${i}_dns.txt)" >> "$CAPS"
+    echo "sarvadrishti DNS domains seen during boot: $(wc -l < "$OUT/${sc}_${i}_dns.txt" 2>/dev/null || echo 0) (file ${sc}_${i}_dns.txt)" >> "$CAPS"
     grep -a "^nat " "$OUT/${sc}_$i.log" >> "$CAPS"
   fi
 }
@@ -70,15 +70,15 @@ run_avd() { # scenario run affinity args...
   sleep 3
 }
 
-xavd_running && { echo "stop xavd first"; exit 2; }
+sarvadrishti_running && { echo "stop sarvadrishti first"; exit 2; }
 : > "$CAPS"
 start_secret
 # fair baseline (+ capability probe on run 1)
-CAPS_RUN=1 run_xavd xavd_fair 1 3072 -
-for i in 2 3; do run_xavd xavd_fair "$i" 3072 -; done
+CAPS_RUN=1 run_sarvadrishti sarvadrishti_fair 1 3072 -
+for i in 2 3; do run_sarvadrishti sarvadrishti_fair "$i" 3072 -; done
 CAPS_RUN=1 run_avd avd_caps 1 -
 # low-end simulation: 2 host cores, 2 GB guest
-for i in 1 2; do run_xavd xavd_lowend "$i" 2048 3; done
+for i in 1 2; do run_sarvadrishti sarvadrishti_lowend "$i" 2048 3; done
 for i in 1 2; do run_avd avd_lowend "$i" 3 -cores 2 -memory 2048 -gpu swiftshader_indirect; done
 kill "$SECRET_PID" 2>/dev/null
 echo; cat "$CAPS"

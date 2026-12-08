@@ -1,0 +1,9 @@
+[package]
+name = "sarvadrishti-trace"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Run recorder: run folder, JSON Lines events with spans and trace id, local live channel"
+
+[dependencies]

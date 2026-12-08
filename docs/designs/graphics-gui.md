@@ -1,7 +1,7 @@
 # Graphics & GUI Subsystem Design (`virtio-gpu` + `gfxstream` / `rutabaga_gfx` + Host Window)
 
 ## Problem & Goal
-`xavd` currently boots Android 13 to `adbd` (`adb shell id` works), but `vendor.hwcomposer-2-4` (`Gralloc3Mapper` / `HostComposer`) and `surfaceflinger` (`SkiaGLRenderEngine`) abort with `SIGABRT` (`EGL_NOT_INITIALIZED` / `no suitable EGLConfig found`). Because `init` restarts `zygote` whenever `surfaceflinger` dies, `system_server` never finishes booting `PackageManager` (`package` service), blocking `adb install` and any interactive GUI.
+`sarvadrishti` currently boots Android 13 to `adbd` (`adb shell id` works), but `vendor.hwcomposer-2-4` (`Gralloc3Mapper` / `HostComposer`) and `surfaceflinger` (`SkiaGLRenderEngine`) abort with `SIGABRT` (`EGL_NOT_INITIALIZED` / `no suitable EGLConfig found`). Because `init` restarts `zygote` whenever `surfaceflinger` dies, `system_server` never finishes booting `PackageManager` (`package` service), blocking `adb install` and any interactive GUI.
 
 ## Root Cause Observed
 From live `adb shell logcat` on `android-33`:
@@ -21,6 +21,6 @@ From live `adb shell logcat` on `android-33`:
 ## Detailed Implementation Plan
 1. **3D & Blob Support in `virtio_gpu.rs`**: Add `VIRTIO_GPU_F_VIRGL` (`1 << 0`) and `VIRTIO_GPU_F_RESOURCE_BLOB` (`1 << 3`), implement `CTX_CREATE`, `CTX_DESTROY`, `CTX_ATTACH_RESOURCE`, `RESOURCE_CREATE_3D`, `RESOURCE_CREATE_BLOB`, and `CMD_SUBMIT_3D` command dispatch.
 2. **Legacy ASG Translator**: Port the `0x1001` (`OP_CREATE`), `0x1002` (`OP_PING`), `0x1003` (`OP_PING_WITH_RESPONSE`) state machine (`RING_STORAGE = 12 KiB`, `BUFFER = 1 MiB`) so Android 13's `virtgpu_address_space` binds to `gfxstream` without guest modifications.
-3. **`rutabaga_gfx` / `gfxstream` Integration**: Add feature-gated `gfxstream` backend in `xavd-virtio` (loading `gfxstream_backend.dll` dynamically when present, returning explicit `NOT_CONFIGURED` error when absent — never faking EGL).
+3. **`rutabaga_gfx` / `gfxstream` Integration**: Add feature-gated `gfxstream` backend in `sarvadrishti-virtio` (loading `gfxstream_backend.dll` dynamically when present, returning explicit `NOT_CONFIGURED` error when absent — never faking EGL).
 4. **Display Scanout & Input Bridge**: Expose framebuffer readback (`--screenshot` + live frame socket) and connect `virtio-input` touch/key injection to the GUI viewer.
 5. **Verification**: Boot `android-33` until `getprop sys.boot_completed` == `1`, `adb install` succeeds, and `--screenshot` captures the Android launcher.

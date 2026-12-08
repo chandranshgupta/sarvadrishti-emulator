@@ -14,15 +14,15 @@ OUT="$ROOT/target/panic"
 mkdir -p "$OUT"
 CSV="$OUT/results.csv"
 [ -f "$CSV" ] || echo "host_cores,run,result,boot_ms" > "$CSV"
-export XAVD_COW=1 XAVD_DISKS="$ROOT/target/disks/pristine" DISKS="$ROOT/target/disks/pristine"
+export SARVADRISHTI_COW=1 SARVADRISHTI_DISKS="$ROOT/target/disks/pristine" DISKS="$ROOT/target/disks/pristine"
 
-xavd_running && { echo "stop xavd first"; exit 2; }
+sarvadrishti_running && { echo "stop sarvadrishti first"; exit 2; }
 for h in $HOSTC; do
   m=$(printf '0x%X' $(( (1 << h) - 1 )))
   for i in $(seq 1 "$BOOTS"); do
     log="$OUT/h${h}_run${i}.log"
-    t0=$(now_ms); xavd_start "$log" --memory-mb 3072
-    pin_affinity xavd "$m" >/dev/null
+    t0=$(now_ms); sarvadrishti_start "$log" --memory-mb 3072
+    pin_affinity sarvadrishti "$m" >/dev/null
     r=$(wait_boot "$SERIAL" "$t0" 400); rc=$?
     if [ $rc -eq 0 ]; then res=booted
     elif grep -aq "Kernel panic" "$log" 2>/dev/null; then res=panic
@@ -30,7 +30,7 @@ for h in $HOSTC; do
     else res=timeout; fi
     echo "$h,$i,$res,$([ $rc -eq 0 ] && echo "$r" || echo "")" >> "$CSV"
     echo "host=$h run=$i: $res ${r}"
-    xavd_stop >/dev/null
+    sarvadrishti_stop >/dev/null
   done
 done
 echo; echo "| host cores | booted | panic | exited | timeout |"; echo "|---|---|---|---|---|"

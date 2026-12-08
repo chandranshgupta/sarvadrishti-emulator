@@ -3,7 +3,7 @@
 Status: **built and verified on a real phone, 2026-12-02.** Pick one Android app; the runtime blocks
 other apps' network, attributes the focused app's connections, records its CPU/memory, and can dump
 only its memory. The Control Center sends the commands and displays the events; the work happens in
-the runtime (`crates/xavd-cli/src/focus.rs`).
+the runtime (`crates/sarvadrishti-cli/src/focus.rs`).
 
 ## Commands
 
@@ -11,12 +11,12 @@ Over the live channel (`<run>/live.sock`, see `recording.md`), or from the CLI:
 
 | Channel line | CLI | Effect |
 |---|---|---|
-| `focus <package>` | `xavd focus <package>` | Focus on an installed app |
-| `focus-apk <path>` | `xavd focus --apk <path>` | `adb install -r`, then focus on the newest-updated package |
-| `unfocus` | `xavd focus --off` | End focus, write `net-<package>.pcap` |
-| `focus-dump` | `xavd focus --dump` | Dump the focused app's memory |
+| `focus <package>` | `sarvadrishti focus <package>` | Focus on an installed app |
+| `focus-apk <path>` | `sarvadrishti focus --apk <path>` | `adb install -r`, then focus on the newest-updated package |
+| `unfocus` | `sarvadrishti focus --off` | End focus, write `net-<package>.pcap` |
+| `focus-dump` | `sarvadrishti focus --dump` | Dump the focused app's memory |
 
-`xavd boot --focus <package>` / `--focus-apk <path>` focus once Android has booted.
+`sarvadrishti boot --focus <package>` / `--focus-apk <path>` focus once Android has booted.
 The CLI waits for the command's result and exits non-zero if it failed.
 
 Validation: package names are `[A-Za-z0-9._]` with at least one dot; a channel line over 256 bytes or
@@ -27,9 +27,9 @@ any other command closes that client.
 1. **Waits for Android to settle** (uptime ≥ 90 s). Heavy work during the first minute after boot
    starved `system_server` and caused "System UI isn't responding" (measured 2026-12-02).
 2. **Firewall in the phone** (needs root; the worker runs `adb root` itself):
-   - `xavd_focus` filter chain: the focused app's uid is allowed, every other app uid (10000–19999)
+   - `sarvadrishti_focus` filter chain: the focused app's uid is allowed, every other app uid (10000–19999)
      is rejected. System uids (DNS resolver, netd) keep working. IPv4 and IPv6.
-   - `xavd_mark` mangle chain: packets from the focused uid get DSCP 41 (IP TOS 0xA4).
+   - `sarvadrishti_mark` mangle chain: packets from the focused uid get DSCP 41 (IP TOS 0xA4).
    - System apps (uid < 10000, e.g. Settings) are observed only, with no firewall.
 3. `am kill-all` (background cached apps), launch the app, `renice -10` its processes.
 4. **Per-app network attribution from the pcap, no polling:** the runtime sees every guest frame, so
@@ -43,7 +43,7 @@ pcap is still written.
 
 **Limits:** DNS lookups are made by the system resolver, so they are not attributed to the app (they
 stay in `net.pcap` and `dns` events). IPv6 traffic is blocked for other apps but not marked or
-attributed (xavd's NAT is IPv4).
+attributed (sarvadrishti's NAT is IPv4).
 
 ## Events
 

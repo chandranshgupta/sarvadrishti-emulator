@@ -7,7 +7,7 @@ guest RAM, the same disk mode and the same GPU mode**. Every row in every report
 
 Two knobs are separate and both are swept:
 
-| Knob | Meaning | AVD | xavd |
+| Knob | Meaning | AVD | sarvadrishti |
 |---|---|---|---|
 | **guest vCPUs** | cores Android sees | `-cores N` | `--vcpus N` (**not implemented yet, fixed at 1**) |
 | **host cores** | cores the emulator process may run on | CPU affinity mask | CPU affinity mask |
@@ -17,18 +17,18 @@ cannot run are written as `n/a` with the reason, not skipped silently.
 
 ## What was wrong with the earlier numbers
 
-- **Fair pass:** the AVD ran at its defaults (4 vCPUs). xavd ran 1 vCPU. The AVD had 4× the CPUs.
-- **Low-end pass:** the AVD was given 2 guest vCPUs (`-cores 2`). xavd still ran 1 vCPU, while only
+- **Fair pass:** the AVD ran at its defaults (4 vCPUs). sarvadrishti ran 1 vCPU. The AVD had 4× the CPUs.
+- **Low-end pass:** the AVD was given 2 guest vCPUs (`-cores 2`). sarvadrishti still ran 1 vCPU, while only
   its host threads were pinned to 2 cores.
 - **Sample size:** the AVD ran once in the fair pass and twice in the low-end pass. Three runs each is
   the minimum for a median.
 
-So the earlier headline "xavd boots slower" mixes two effects and cannot be attributed. The fair
+So the earlier headline "sarvadrishti boots slower" mixes two effects and cannot be attributed. The fair
 comparison needs guest vCPUs matched, which is only possible at 1 vCPU for now.
 
 ## Fair matrix (what can be run today)
 
-| Guest vCPUs | Host cores | AVD | xavd |
+| Guest vCPUs | Host cores | AVD | sarvadrishti |
 |---|---|---|---|
 | 1 | 1 | yes | yes (the one fair cell) |
 | 1 | 2 | yes | yes |
@@ -36,11 +36,11 @@ comparison needs guest vCPUs matched, which is only possible at 1 vCPU for now.
 | 4 | 4 | yes | n/a until SMP |
 
 The 1-vCPU row is the only apples-to-apples cell today. Its result is the honest baseline. The other
-rows show how the AVD scales, so that once xavd gets SMP there is a target.
+rows show how the AVD scales, so that once sarvadrishti gets SMP there is a target.
 
 ## Protocol per cell
 
-1. Pristine data disks (`target/disks/pristine`) for both; xavd runs copy-on-write, the AVD `-read-only`.
+1. Pristine data disks (`target/disks/pristine`) for both; sarvadrishti runs copy-on-write, the AVD `-read-only`.
 2. Same guest RAM on both sides (set explicitly; never default).
 3. Host affinity set on the emulator process(es) before the first boot instruction runs, and
    verified by reading the mask back.
@@ -61,10 +61,10 @@ app_start_ms, peak_host_mb` plus the machine: CPU model, physical cores, RAM, Wi
   Hyper-threading siblings share a core, so 6 "cores" in the sweep means 6 threads.
 - Thermal state and background load change boot times by tens of percent. Run each cell back to
   back and note any other load.
-- SwiftShader (CPU) is the only working GPU mode for xavd; the AVD is run with the same mode
+- SwiftShader (CPU) is the only working GPU mode for sarvadrishti; the AVD is run with the same mode
   (`swiftshader_indirect`) so the GPU is not a hidden variable.
 
 ## Script
 
-`scripts/cores.sh` runs the matrix above. It refuses to run an xavd cell with `guest_vcpus != 1`
+`scripts/cores.sh` runs the matrix above. It refuses to run an sarvadrishti cell with `guest_vcpus != 1`
 until `--vcpus` exists, and records each `n/a` in the output with the reason.

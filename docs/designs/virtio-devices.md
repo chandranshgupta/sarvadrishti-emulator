@@ -1,7 +1,7 @@
-# VirtIO Devices Subsystem Design (`xavd-virtio`)
+# VirtIO Devices Subsystem Design (`sarvadrishti-virtio`)
 
 ## Problem & Goal
-`xavd-virtio` provides the PCI bus (`0xCF8`/`0xCFC`), modern `VirtioPci` BAR0 transport, and VirtIO devices required by Android 13 x86_64: block storage, networking, GPU, input, multiport console, and socket transport (`vsock`).
+`sarvadrishti-virtio` provides the PCI bus (`0xCF8`/`0xCFC`), modern `VirtioPci` BAR0 transport, and VirtIO devices required by Android 13 x86_64: block storage, networking, GPU, input, multiport console, and socket transport (`vsock`).
 
 ## Current Architecture
 - **PCI Bus (`pci.rs`)**: Type-1 config space with `PciFunction::virtio_modern` and `VirtioPci` (`VIRTIO_F_VERSION_1`).

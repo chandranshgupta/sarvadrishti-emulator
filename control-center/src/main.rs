@@ -1,10 +1,10 @@
-//! xavd Control Center backend (Tauri). Rule: runtime hamesha record karta hai; yeh app sirf
-//! dikhata hai aur (jab user chune) commands bhejta hai. Runtime ke saath baat `xavd-trace` ke
+//! sarvadrishti Control Center backend (Tauri). Rule: runtime hamesha record karta hai; yeh app sirf
+//! dikhata hai aur (jab user chune) commands bhejta hai. Runtime ke saath baat `sarvadrishti-trace` ke
 //! AF_UNIX live channel se hoti hai (`<run>/live.sock`) — koi network port nahi.
 //!
 //! Frontend (`ui/`) sirf in commands/events se baat karta hai:
 //! - `list_runs`      -> runs root ke saare run folders (live ya purane)
-//! - `watch_run`      -> live channel se jud kar `xavd-lines` events (batches) emit karo
+//! - `watch_run`      -> live channel se jud kar `sarvadrishti-lines` events (batches) emit karo
 //! - `send_command`   -> ek validated command (ping | dump | focus ... ) bhejo
 //! - `read_run_file`  -> run folder ki ek file ka (chhota) hissa, sirf safe naam
 //!
@@ -22,17 +22,17 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
-use xavd_trace::channel::Client;
+use sarvadrishti_trace::channel::Client;
 
-/// Runs root: `XAVD_RUNS_DIR` ya user settings ka data folder (runtime jaisa).
+/// Runs root: `SARVADRISHTI_RUNS_DIR` ya user settings ka data folder (runtime jaisa).
 fn runs_root() -> PathBuf {
-    if let Some(d) = std::env::var_os("XAVD_RUNS_DIR") {
+    if let Some(d) = std::env::var_os("SARVADRISHTI_RUNS_DIR") {
         return PathBuf::from(d);
     }
-    xavd_trace::settings::Settings::load().runs_dir()
+    sarvadrishti_trace::settings::Settings::load().runs_dir()
 }
 
-/// Run id check: sirf wahi characters jo `xavd-trace` ke run id me aate hain.
+/// Run id check: sirf wahi characters jo `sarvadrishti-trace` ke run id me aate hain.
 fn valid_run_id(s: &str) -> bool {
     !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
@@ -52,7 +52,7 @@ fn run_dir(id: &str) -> Result<PathBuf, String> {
     Ok(runs_root().join(id))
 }
 
-use xavd_trace::live::is_live_run as is_live;
+use sarvadrishti_trace::live::is_live_run as is_live;
 
 #[derive(Serialize)]
 struct FileInfo {
@@ -190,14 +190,14 @@ fn watch_run(app: AppHandle, state: State<'_, Watches>, run: String) -> Result<u
                 Err(_) => return,
             };
             if !batch.is_empty() {
-                let _ = app.emit("xavd-lines", Lines { run: run.clone(), token, lines: batch });
+                let _ = app.emit("sarvadrishti-lines", Lines { run: run.clone(), token, lines: batch });
             }
             if done.load(Ordering::SeqCst) {
                 let rest: Vec<String> = pending.lock().map(|mut p| std::mem::take(&mut *p)).unwrap_or_default();
                 if !rest.is_empty() {
-                    let _ = app.emit("xavd-lines", Lines { run: run.clone(), token, lines: rest });
+                    let _ = app.emit("sarvadrishti-lines", Lines { run: run.clone(), token, lines: rest });
                 }
-                let _ = app.emit("xavd-closed", Closed { run: run.clone(), token });
+                let _ = app.emit("sarvadrishti-closed", Closed { run: run.clone(), token });
                 return;
             }
         });
@@ -300,7 +300,7 @@ fn main() {
             actions::install_component
         ])
         .run(tauri::generate_context!())
-        .expect("error while running xavd Control Center");
+        .expect("error while running sarvadrishti Control Center");
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-# xavd product direction
+# sarvadrishti product direction
 
 Status of every item below: **planned, not built**, unless marked otherwise.
 
@@ -10,7 +10,7 @@ option and a by-product of that goal, not the goal itself. Every item below serv
 
 ## The product: two separate apps
 
-### 1. Phone app (the xavd runtime)
+### 1. Phone app (the sarvadrishti runtime)
 - **Double-click any APK** to install and open it in a phone window (Windows file association).
 - **Desktop shortcut per Android app.** It launches like a native Windows app with its own icon.
 - **Multiple apps open at once**, each in its own window. Several apps can share one VM, or you can
@@ -22,7 +22,7 @@ option and a by-product of that goal, not the goal itself. Every item below serv
 
 ### 2. Control Center (separate app, Tauri)
 - Opens separately, at any time. Neither app needs the other to run.
-- Connects to every running xavd over a local, private channel. It reads, and it changes settings
+- Connects to every running sarvadrishti over a local, private channel. It reads, and it changes settings
   only when you choose.
 - **Rule: the runtime always records, the Control Center only displays and exports.** Closing the
   Control Center never loses data.
@@ -63,10 +63,10 @@ One-click "Export run" writes a folder with all of these and an index file.
    with `--gpu-gl host` (guest renders on the NVIDIA driver, boot 39.8 s vs ~70–75 s on SwiftShader).
    Open: see the phone window on screen with `--gpu-gl host`, then decide whether `host` becomes the
    default with SwiftShader as fallback.
-2. **Recording layer in xavd:** trace IDs through every step (observability-tracing skill), a live data
+2. **Recording layer in sarvadrishti:** trace IDs through every step (observability-tracing skill), a live data
    channel, and pcap capture in the NAT. All exports depend on this.
    Status 2026-12-02: built and verified on a real boot. Details: `docs/designs/recording.md`.
-   Includes the run folder, `events.jsonl`, the AF_UNIX live channel, `xavd watch`, pcap, serial,
+   Includes the run folder, `events.jsonl`, the AF_UNIX live channel, `sarvadrishti watch`, pcap, serial,
    counters, milestones, and RAM dumps with all strings. App Focus (one app: firewall, per-app
    pcap, CPU/RSS, memory dump) is built too: `docs/designs/app-focus.md`. Open: logcat capture is empty.
 3. **App launcher:** APK double-click, desktop shortcuts, several app windows.

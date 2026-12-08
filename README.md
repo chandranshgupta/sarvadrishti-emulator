@@ -5,7 +5,7 @@
 <p align="center">Android 13 · x86 <b>and</b> ARM apps · each app in its own window · live traffic, memory and CPU · Apache-2.0</p>
 
 > **Early preview.** It works on real hardware, and this page says exactly what has and has not been
-> tested. The program and folder names are still `xavd`.
+> tested. 
 
 ## Screenshots
 
@@ -18,6 +18,57 @@
 | <img src="docs/screenshots/app-clock.png" width="240" alt="Clock in its own window"> | <img src="docs/screenshots/app-settings.png" width="240" alt="Settings in its own window"> | <img src="docs/screenshots/phone-splash.png" width="240" alt="Start-up screen"> |
 
 ![Component setup: every download with its source, size, licence and test status](docs/screenshots/control-center-components.png)
+
+## For everyday users and for analysts
+
+**Just want to use Android apps on your PC?** Double-click `Sarvadrishti.bat`, press Install once, then
+click an app. Apps open like Windows programs, each in its own window, with desktop shortcuts. Drop an
+APK on the window to install it.
+
+**Analysing Android malware?** This is what the project was built for: see below.
+
+**Light by default.** The phone starts with 1 CPU and 2 GB of memory, and you give it more only if you
+want. **It runs on a single CPU core:** in testing it booted 10 out of 10 times limited to one core
+(about 74 s), and in a one-core comparison run Settings opened in about 1.0 s against 4.6 s on
+Google's emulator (which booted faster there, 63 s). The
+phone uses up to about 4.5 GB of your PC's memory, so 8 GB of RAM or more is recommended. It has
+**not yet been tested on low-end hardware**; reports are welcome.
+
+## Built for Android malware analysis
+
+- **Observe from outside.** Packet capture, DNS lookups, serial log and RAM dumps are taken by the
+  emulator itself, so the sample cannot switch them off from inside Android.
+- **Isolate one sample.** App Focus blocks every other app's network and gives you a pcap and memory
+  strings for just that app. `--net sinkhole` runs fully offline.
+- **Change anything, for anti-evasion work.** Malware often looks for signs of an emulator. Here you can
+  change those signs, because the system is writable and the whole emulator is open source.
+
+### Changing build properties by hand
+
+With the phone running:
+
+```powershell
+adb -s 127.0.0.1:5556 root
+adb -s 127.0.0.1:5556 remount
+adb -s 127.0.0.1:5556 pull /system/build.prop
+```
+
+Edit the file (for example `ro.product.model`, `ro.product.manufacturer`, `ro.build.fingerprint`;
+`/vendor/build.prop` has its own copies), keep a backup of the original, then:
+
+```powershell
+adb -s 127.0.0.1:5556 push build.prop /system/build.prop
+adb -s 127.0.0.1:5556 shell chmod 600 /system/build.prop
+```
+
+Stop and start the phone to apply it. The change stays across restarts.
+
+**Deeper changes are in the source:** the network card's MAC address and the kernel boot settings are
+set in `crates/sarvadrishti-cli/src/main.rs` and `launcher.rs`. Some of them (such as
+`androidboot.hardware=ranchu`) are needed for Android to boot.
+
+**Be realistic:** there is no ready-made "stealth" profile yet, and editing properties does not hide
+virtual hardware or timing. A determined sample can still detect an emulator.
 
 ## Why it is different
 
@@ -50,16 +101,21 @@ about 30 GB free.
    dism /online /enable-feature /featurename:HypervisorPlatform /all
    ```
 
-2. Clone it and double-click **`xavd.bat`**. The first build takes a few minutes.
+2. Clone it and double-click **`Sarvadrishti.bat`**. It checks your PC, installs or builds what is
+   missing (asking first), and opens the Control Center. The first build takes a few minutes.
 
    ```powershell
    git clone https://github.com/chandranshgupta/sarvadrishti-emulator.git
    ```
-3. In the Control Center, finish the setup screen, then open **Settings → Components** and press
-   Install on each item, top to bottom.
-4. Press **Start phone**, or just click an app.
+3. Press **Start phone**, or just click an app.
 
-The command line does the same: `xavd setup` lists components, `xavd setup install <id>` installs one.
+| Command | Does |
+|---|---|
+| `Sarvadrishti.bat` | check, repair, set up and open the Control Center |
+| `Sarvadrishti.bat setup` | install or repair components, including optional ARM support |
+| `Sarvadrishti.bat doctor` | check everything and change nothing |
+| `Sarvadrishti.bat phone` / `stop` | start or stop the phone |
+| `Sarvadrishti.bat logs` / `test` | live events from a running phone / run the tests |
 
 ## Components: where everything comes from
 
@@ -127,13 +183,13 @@ dumps contain everything the phone held, including anything typed into it.
 
 ```
 crates/
-  xavd-hv       Windows Hypervisor Platform binding (loaded at run time)
-  xavd-loader   Linux boot protocol, ACPI tables
-  xavd-dev      timers, interrupt controllers, Android's goldfish devices
-  xavd-virtio   disks, network + NAT, GPU, input, vsock
-  xavd-img      Android image parsers
-  xavd-trace    run recorder, live channel, settings
-  xavd-cli      the `xavd` program: boot, launcher, App Focus, setup
+  sarvadrishti-hv       Windows Hypervisor Platform binding (loaded at run time)
+  sarvadrishti-loader   Linux boot protocol, ACPI tables
+  sarvadrishti-dev      timers, interrupt controllers, Android's goldfish devices
+  sarvadrishti-virtio   disks, network + NAT, GPU, input, vsock
+  sarvadrishti-img      Android image parsers
+  sarvadrishti-trace    run recorder, live channel, settings
+  sarvadrishti-cli      the `sarvadrishti` program: boot, launcher, App Focus, setup
 control-center/ the desktop app (Tauri)
 ```
 
@@ -144,7 +200,7 @@ More detail: [`docs/`](docs/). Tests: `cargo test --workspace`.
 **Free to use, change and share, including commercially. Please credit the project.**
 
 Our code is licensed under [Apache-2.0](LICENSE). If you redistribute it or build on it, keep the
-[`NOTICE`](NOTICE) file and mention: *"Uses Sarvadrishti (xavd) by Chandransh Gupta"*.
+[`NOTICE`](NOTICE) file and mention: *"Uses Sarvadrishti by Chandransh Gupta"*.
 Contributions are accepted under the same licence.
 
 Third-party items keep their own licences (table above). Bundled in this repository: Inter and

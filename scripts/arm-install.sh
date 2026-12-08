@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# ARM64 app support for xavd's Android 13 image, using the libndk_translation payload from
+# ARM64 app support for sarvadrishti's Android 13 image, using the libndk_translation payload from
 # m9rco/Genymotion_ARM_Translation (package/android12-14/system.zip) that YOU downloaded.
 # Hinglish: package ka apna installer sirf Genymotion pe chalta hai (ro.genymotion.version maangta
 # hai) aur 32-bit x86 bhi advertise karta hai jo hamari x86_64-only image me nahi hai — isliye
-# yeh xavd-specific installer: wahi pinned files, sirf arm64-v8a ABI, aur sahi prop files.
+# yeh sarvadrishti-specific installer: wahi pinned files, sirf arm64-v8a ABI, aur sahi prop files.
 #
 # Usage (Git Bash, repo folder, phone already running via scripts/start.sh):
 #   scripts/arm-install.sh --check   [ZIP]   # sirf hash + phone readiness, kuch nahi likhta
@@ -11,7 +11,7 @@
 #   scripts/arm-install.sh --verify          # read-only: ABI list, core hashes, binfmt
 #   scripts/arm-install.sh --undo            # props wapas + translator files hatao, restart
 # ZIP = repo download (Genymotion_ARM_Translation-master.zip) ya seedha system.zip.
-# Default: runtime/downloads/system.zip (`xavd setup install arm` yahan laata hai).
+# Default: runtime/downloads/system.zip (`sarvadrishti setup install arm` yahan laata hai).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -41,7 +41,7 @@ die() { echo "error: $*" >&2; exit 1; }
 sh_root() { adbx -s "$SERIAL" shell "$@" | tr -d '\r'; }
 
 need_phone() {
-  xavd_running || die "phone is not running; start it with scripts/start.sh"
+  sarvadrishti_running || die "phone is not running; start it with scripts/start.sh"
   timeout 10 "$ADB" connect "$SERIAL" >/dev/null 2>&1 || true
   [ "$(sh_root id -u)" = 0 ] || die "adb is not root; run: $ADB -s $SERIAL root"
   [ "$(sh_root getprop ro.build.version.sdk)" = 33 ] || die "expected Android 13 (SDK 33)"
@@ -65,7 +65,7 @@ payload() {
 }
 
 restart_phone() {
-  echo "restarting : $(xavd_stop) shutdown"
+  echo "restarting : $(sarvadrishti_stop) shutdown"
   bash "$ROOT/scripts/start.sh"
 }
 
@@ -118,14 +118,14 @@ case "$MODE" in
     m=$(stat -c %a /system/build.prop)
     sed -i "s/^ro\.dalvik\.vm\.native\.bridge=0$/ro.dalvik.vm.native.bridge=libndk_translation.so/" /system/build.prop
     grep -q "^ro.dalvik.vm.isa.arm64=" /system/build.prop || printf "%s\n" \
-      "# xavd arm-install.sh: libndk_translation" "ro.dalvik.vm.isa.arm64=x86_64" \
+      "# sarvadrishti arm-install.sh: libndk_translation" "ro.dalvik.vm.isa.arm64=x86_64" \
       "ro.enable.native.bridge.exec=1" "ro.enable.native.bridge.exec64=1" >> /system/build.prop
     chmod $m /system/build.prop
     sync
   '
   echo "installed  : $(wc -l < "$LIST") files; props written"
-  # `xavd setup` khud restart karta hai (user ki settings ke disks ke saath).
-  if [ "${XAVD_NO_RESTART:-0}" = "1" ]; then exit 0; fi
+  # `sarvadrishti setup` khud restart karta hai (user ki settings ke disks ke saath).
+  if [ "${SARVADRISHTI_NO_RESTART:-0}" = "1" ]; then exit 0; fi
   restart_phone
   bash "$0" --verify
   ;;

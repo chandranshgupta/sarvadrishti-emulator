@@ -14,10 +14,10 @@ It needs no running phone: saved runs open from their `events.jsonl`.
 
 ## How it talks to the runtime
 
-- **Runs list:** reads `%LOCALAPPDATA%\xavd\runs` (override with `XAVD_RUNS_DIR`) and each run's
+- **Runs list:** reads `%LOCALAPPDATA%\sarvadrishti\runs` (override with `SARVADRISHTI_RUNS_DIR`) and each run's
   `run.json`. A run is live when `live.sock` exists (checked with `symlink_metadata`, since Windows
   stores an AF_UNIX socket as a reparse point that `exists()` reports as missing).
-- **Live view:** connects to `<run>/live.sock` with the `xavd-trace` client, receives the replay,
+- **Live view:** connects to `<run>/live.sock` with the `sarvadrishti-trace` client, receives the replay,
   then live events, in batches every 150 ms. Every selection opens a fresh stream (full history)
   and closes the old one; each stream has a token so stale batches are ignored.
 - **Commands:** `ping`, `dump`, `focus <pkg>`, `focus-apk <path>`, `unfocus`, `focus-dump`. The
@@ -37,7 +37,7 @@ It needs no running phone: saved runs open from their `events.jsonl`.
 
 | Tab | Shows |
 |---|---|
-| Live | host CPU and memory of xavd, VM exits per second, disk and network rates, GPU submits and errors, per-vCPU runs, exit kinds, per-disk totals |
+| Live | host CPU and memory of sarvadrishti, VM exits per second, disk and network rates, GPU submits and errors, per-vCPU runs, exit kinds, per-disk totals |
 | Boot | milestones with times, every recorded step with duration and status |
 | Network | DNS lookups (count, first seen), connections attributed to the focused app, totals |
 | Serial | the kernel console |
@@ -57,7 +57,7 @@ It needs no running phone: saved runs open from their `events.jsonl`.
 
 - **Focus needs root on the phone.** `scripts/start.sh` enables it; a phone booted by hand has to
   run `adb root` first (reported to the runtime side; the focus worker should do this itself).
-- When several phones are live, `xavd watch` and `xavd focus` pick the newest; the Control Center
+- When several phones are live, `sarvadrishti watch` and `sarvadrishti focus` pick the newest; the Control Center
   always uses the run you selected.
 - Not built yet: profiles (Low/Balanced/Max/Auto), exporters (CSV, Excel, PDF, Word, MP4), network
   block/allow per domain, device settings, snapshots, a release build and installer.

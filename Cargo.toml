@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/xavd-img",
-    "crates/xavd-loader",
-    "crates/xavd-hv",
-    "crates/xavd-virtio",
-    "crates/xavd-dev",
-    "crates/xavd-trace",
-    "crates/xavd-cli",
+    "crates/sarvadrishti-img",
+    "crates/sarvadrishti-loader",
+    "crates/sarvadrishti-hv",
+    "crates/sarvadrishti-virtio",
+    "crates/sarvadrishti-dev",
+    "crates/sarvadrishti-trace",
+    "crates/sarvadrishti-cli",
 ]
 
 [workspace.package]

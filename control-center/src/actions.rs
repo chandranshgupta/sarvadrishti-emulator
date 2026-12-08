@@ -1,37 +1,37 @@
-//! Settings, phone aur apps ke actions. Phone/app ka asli logic runtime (`xavd.exe`) me hai —
+//! Settings, phone aur apps ke actions. Phone/app ka asli logic runtime (`sarvadrishti.exe`) me hai —
 //! Control Center bas wahi commands chalata hai (double-click aur shortcuts bhi unhi se).
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::Command;
-use xavd_trace::settings::{settings_path, Settings};
+use sarvadrishti_trace::settings::{settings_path, Settings};
 
-/// `xavd.exe` dhoondo: `XAVD_BIN`, phir hamare exe ke bagal me, phir repo ke `target/release`.
-fn xavd_exe() -> Result<PathBuf, String> {
-    if let Some(p) = std::env::var_os("XAVD_BIN") {
+/// `sarvadrishti.exe` dhoondo: `SARVADRISHTI_BIN`, phir hamare exe ke bagal me, phir repo ke `target/release`.
+fn sarvadrishti_exe() -> Result<PathBuf, String> {
+    if let Some(p) = std::env::var_os("SARVADRISHTI_BIN") {
         return Ok(PathBuf::from(p));
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     for dir in me.ancestors().skip(1).take(5) {
-        for cand in [dir.join("xavd.exe"), dir.join("target").join("release").join("xavd.exe")] {
+        for cand in [dir.join("sarvadrishti.exe"), dir.join("target").join("release").join("sarvadrishti.exe")] {
             if cand.is_file() {
                 return Ok(cand);
             }
         }
     }
-    Err("xavd.exe not found. Build it with `cargo build --release` in the project folder.".into())
+    Err("sarvadrishti.exe not found. Build it with `cargo build --release` in the project folder.".into())
 }
 
-/// Ek `xavd` command chalao; stdout lautao, fail par stderr ka message.
-fn xavd(args: &[&str]) -> Result<String, String> {
-    let mut c = Command::new(xavd_exe()?);
+/// Ek `sarvadrishti` command chalao; stdout lautao, fail par stderr ka message.
+fn sarvadrishti(args: &[&str]) -> Result<String, String> {
+    let mut c = Command::new(sarvadrishti_exe()?);
     c.args(args).stdin(std::process::Stdio::null());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let out = c.output().map_err(|e| format!("run xavd: {e}"))?;
+    let out = c.output().map_err(|e| format!("run sarvadrishti: {e}"))?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
     } else {
@@ -42,7 +42,7 @@ fn xavd(args: &[&str]) -> Result<String, String> {
 
 /// UI thread na ruke: command alag thread par.
 async fn background(args: Vec<String>) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || xavd(&args.iter().map(String::as_str).collect::<Vec<_>>()))
+    tauri::async_runtime::spawn_blocking(move || sarvadrishti(&args.iter().map(String::as_str).collect::<Vec<_>>()))
         .await
         .map_err(|e| e.to_string())?
 }

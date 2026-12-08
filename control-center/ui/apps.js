@@ -6,18 +6,18 @@ let apps = [];
 let appsFor = null; // kis boot ke liye list le chuke (null = abhi lo)
 let busy = false;
 
-try { apps = JSON.parse(localStorage.getItem('xavd.apps') || '[]'); } catch { apps = []; }
+try { apps = JSON.parse(localStorage.getItem('sarvadrishti.apps') || '[]'); } catch { apps = []; }
 
 // Theme: Sarvadrishti ki tarah dark default; user ki pasand yaad rahe. Logo theme ke saath badalta hai.
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   document.querySelectorAll('.brandlogo').forEach((i) => { i.src = t === 'dark' ? 'brand/logo-dark.png' : 'brand/logo-color.png'; });
   $('themeico').className = 'ico ' + (t === 'dark' ? 'i-sun' : 'i-moon');
-  try { localStorage.setItem('xavd.theme', t); } catch { /* optional */ }
+  try { localStorage.setItem('sarvadrishti.theme', t); } catch { /* optional */ }
   dirty = true;
 }
 let theme = 'dark';
-try { theme = localStorage.getItem('xavd.theme') || 'dark'; } catch { /* optional */ }
+try { theme = localStorage.getItem('sarvadrishti.theme') || 'dark'; } catch { /* optional */ }
 applyTheme(theme);
 $('themebtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(theme); });
 
@@ -70,7 +70,7 @@ async function loadApps() {
   try {
     apps = await invoke('list_apps');
     appsFor = 'done';
-    try { localStorage.setItem('xavd.apps', JSON.stringify(apps)); } catch { /* cache optional */ }
+    try { localStorage.setItem('sarvadrishti.apps', JSON.stringify(apps)); } catch { /* cache optional */ }
     say('');
   } catch (e) { appsFor = null; say(String(e), true); }
   paintApps();

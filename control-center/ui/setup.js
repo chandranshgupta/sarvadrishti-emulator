@@ -48,7 +48,7 @@ function paintHost() {
     h('b', {}, names[p.id][0], p.id === host.recommended ? h('span', { class: 'badge' }, 'Recommended') : null),
     h('span', {}, names[p.id][1]),
     h('span', { class: 'muted' }, `${p.memory_mb / 1024} GB memory · ${p.vcpus} CPU${p.vcpus > 1 ? 's' : ''} · ${p.max_runs_gb} GB history`))));
-  $('drives').replaceChildren(...host.drives.map((d) => h('button', { class: 'drive', onclick: () => { $('s-data').value = d.root + 'xavd-data'; paintChoices(); } },
+  $('drives').replaceChildren(...host.drives.map((d) => h('button', { class: 'drive', onclick: () => { $('s-data').value = d.root + 'sarvadrishti-data'; paintChoices(); } },
     h('b', {}, d.root), ' ' + GB(d.free_bytes) + ' GB free')));
   $('disksnote').textContent = host.existing_phone ? 'Found your existing phone (apps and settings are kept).' : 'Folder for the phone. Create a new one under Settings, Components.';
 }

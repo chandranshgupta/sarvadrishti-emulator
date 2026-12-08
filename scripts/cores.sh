@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU-matched sweep: guest vCPUs x host cores, xavd vs AVD. Method: docs/benchmark-method.md
+# CPU-matched sweep: guest vCPUs x host cores, sarvadrishti vs AVD. Method: docs/benchmark-method.md
 # Usage: scripts/cores.sh [runs=3] [guest_vcpus="1 2 4"] [host_cores="1 2 4 6"]
 set -u
 . "$(dirname "$0")/lib.sh"
@@ -13,7 +13,7 @@ OUT="$ROOT/target/cores"
 mkdir -p "$OUT"
 CSV="$OUT/results.csv"
 [ -f "$CSV" ] || echo "engine,guest_vcpus,host_cores,host_mask,guest_ram_mb,run,boot_ms,app_start_ms,peak_host_mb,note" > "$CSV"
-export XAVD_DISKS="$ROOT/target/disks/pristine" DISKS="$ROOT/target/disks/pristine" XAVD_COW=1
+export SARVADRISHTI_DISKS="$ROOT/target/disks/pristine" DISKS="$ROOT/target/disks/pristine" SARVADRISHTI_COW=1
 
 # host_cores N -> affinity mask of the N lowest logical CPUs (hex)
 mask_of() { printf '0x%X' $(( (1 << $1) - 1 )); }
@@ -35,19 +35,19 @@ app_start() {
 
 row() { echo "$1,$2,$3,$4,$GRAM,$5,$6,$7,$8,$9" >> "$CSV"; }
 
-run_xavd() { # guest_vcpus host_cores run
+run_sarvadrishti() { # guest_vcpus host_cores run
   local g="$1" h="$2" i="$3" m t0 ms a pk
   m=$(mask_of "$h")
   t0=$(now_ms)
   # SMP: guest vCPUs ab --vcpus se (AVD ke -cores jaisa)
-  xavd_start "$OUT/xavd_g${g}_h${h}_$i.log" --memory-mb "$GRAM" --vcpus "$g"
-  pin_affinity xavd "$m" >/dev/null
-  local got; got=$(verify_mask xavd "$m")
+  sarvadrishti_start "$OUT/sarvadrishti_g${g}_h${h}_$i.log" --memory-mb "$GRAM" --vcpus "$g"
+  pin_affinity sarvadrishti "$m" >/dev/null
+  local got; got=$(verify_mask sarvadrishti "$m")
   ms=$(wait_boot "$SERIAL" "$t0" 400) || true  # wait_boot already printed TIMEOUT or VM_EXITED
-  sleep 20; a=$(app_start "$SERIAL"); pk=$(peak_mb xavd)
-  row xavd "$g" "$h" "$m" "$i" "$ms" "$a" "$pk" "mask readback ${got:-none}"
-  echo "xavd guest=$g host=$h run $i: boot ${ms} ms, Settings ${a} ms, peak ${pk} MB (mask ${got:-none})"
-  xavd_stop >/dev/null
+  sleep 20; a=$(app_start "$SERIAL"); pk=$(peak_mb sarvadrishti)
+  row sarvadrishti "$g" "$h" "$m" "$i" "$ms" "$a" "$pk" "mask readback ${got:-none}"
+  echo "sarvadrishti guest=$g host=$h run $i: boot ${ms} ms, Settings ${a} ms, peak ${pk} MB (mask ${got:-none})"
+  sarvadrishti_stop >/dev/null
 }
 
 run_avd() { # guest_vcpus host_cores run
@@ -70,13 +70,13 @@ run_avd() { # guest_vcpus host_cores run
   sleep 3
 }
 
-xavd_running && { echo "stop xavd first"; exit 2; }
+sarvadrishti_running && { echo "stop sarvadrishti first"; exit 2; }
 # Resume: skip any engine/cell/run already in the CSV (rows are kept across pauses).
 have_row() { grep -qE "^$1,$2,$3,[^,]*,[^,]*,$4," "$CSV"; }
 for g in $GUEST; do
   for h in $HOSTC; do
     for i in $(seq 1 "$RUNS"); do
-      have_row xavd "$g" "$h" "$i" || run_xavd "$g" "$h" "$i"
+      have_row sarvadrishti "$g" "$h" "$i" || run_sarvadrishti "$g" "$h" "$i"
       have_row avd "$g" "$h" "$i" || run_avd "$g" "$h" "$i"
     done
   done
@@ -85,7 +85,7 @@ done
 echo
 echo "| Engine | Guest vCPUs | Host cores | Boot median (min–max) | Settings median | Peak host MB | Failed boots |"
 echo "|---|---|---|---|---|---|---|"
-for e in xavd avd; do for g in $GUEST; do for h in $HOSTC; do
+for e in sarvadrishti avd; do for g in $GUEST; do for h in $HOSTC; do
   b=$(awk -F, -v e=$e -v g=$g -v h=$h '$1==e && $2==g && $3==h && $7 ~ /^[0-9]+$/ {print $7}' "$CSV")
   a=$(awk -F, -v e=$e -v g=$g -v h=$h '$1==e && $2==g && $3==h && $8 ~ /^[0-9.]+$/ {print $8}' "$CSV")
   p=$(awk -F, -v e=$e -v g=$g -v h=$h '$1==e && $2==g && $3==h && $9 ~ /^[0-9]+$/ {print $9}' "$CSV" | median)

@@ -1,0 +1,655 @@
+//! User-mode NAT (slirp/passt jaisa): guest ke TCP/UDP flows host sockets par relay.
+//!
+//! - **TCP**: guest ka connection sarvadrishti me terminate hota hai. Host `TcpStream` background
+//!   thread me connect hota hai (vCPU kabhi block nahi). Connect ke baad SYN-ACK (MSS 1460),
+//!   phir dono taraf data relay: guest ka advertised window respect, in-order segments only
+//!   (out-of-order = duplicate ACK, guest retransmit karta hai), FIN/RST dono taraf.
+//!   virtio-net RX lossless hai, isliye guest ki taraf retransmission ki zaroorat nahi.
+//! - **UDP**: har `(guest port, dst)` ke liye ek connected host `UdpSocket`, 60 s idle expiry.
+//! - **DNS** (`10.0.2.3:53`): host OS resolver (`getaddrinfo`) se, alag thread me.
+//!   A records answer; AAAA/others = NOERROR khali (guest IPv4-only).
+//! - **Security**: host loopback (`127.0.0.0/8`) aur `10.0.2.2` (gateway) par guest-initiated
+//!   flows kabhi relay nahi hote (RST) — guest host ke local services tak nahi pahunch sakta.
+
+use std::collections::HashMap;
+use std::io::{ErrorKind, Read, Write};
+use std::net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpStream, ToSocketAddrs, UdpSocket};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+pub const MSS: usize = 1460;
+const TO_HOST_CAP: usize = 256 * 1024;
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const UDP_IDLE: Duration = Duration::from_secs(60);
+const TCP_IDLE: Duration = Duration::from_secs(600);
+
+const FIN: u8 = 0x01;
+const SYN: u8 = 0x02;
+const RST: u8 = 0x04;
+const PSH: u8 = 0x08;
+const ACK: u8 = 0x10;
+
+/// Guest ke liye ek outgoing frame banane wala builder (net_host se inject hota hai).
+pub trait FrameSink {
+    fn tcp(&self, src: [u8; 4], sport: u16, dst: [u8; 4], dport: u16, seq: u32, ack: u32, flags: u8, mss: bool, data: &[u8]) -> Vec<u8>;
+    fn udp(&self, src: [u8; 4], sport: u16, dst: [u8; 4], dport: u16, data: &[u8]) -> Vec<u8>;
+}
+
+/// `(guest_port, remote_ip, remote_port)`
+pub type FlowKey = (u16, [u8; 4], u16);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TcpPhase {
+    Connecting,
+    SynRcvd,
+    Established,
+}
+
+struct TcpFlow {
+    phase: TcpPhase,
+    stream: Option<TcpStream>,
+    /// Next guest sequence we expect.
+    rcv_nxt: u32,
+    snd_isn: u32,
+    snd_nxt: u32,
+    snd_una: u32,
+    guest_wnd: u32,
+    to_host: Vec<u8>,
+    guest_fin: bool,
+    host_shut: bool,
+    host_eof: bool,
+    fin_sent: bool,
+    last: Instant,
+}
+
+struct UdpFlow {
+    sock: UdpSocket,
+    last: Instant,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct NatStats {
+    pub tcp_opened: u64,
+    pub tcp_refused: u64,
+    pub udp_flows: u64,
+    pub dns_queries: u64,
+    pub bytes_out: u64,
+    pub bytes_in: u64,
+    pub blocked: u64,
+}
+
+pub struct Nat {
+    guest_ip: [u8; 4],
+    tcp: HashMap<FlowKey, TcpFlow>,
+    udp: HashMap<FlowKey, UdpFlow>,
+    connect_tx: Sender<(FlowKey, std::io::Result<TcpStream>)>,
+    connect_rx: Receiver<(FlowKey, std::io::Result<TcpStream>)>,
+    dns_tx: Sender<([u8; 4], u16, [u8; 4], Vec<u8>)>,
+    dns_rx: Receiver<([u8; 4], u16, [u8; 4], Vec<u8>)>,
+    isn_seed: u32,
+    pub stats: NatStats,
+    /// Resolved/queried domains (analysis log).
+    pub domains: Vec<String>,
+}
+
+/// Guest-initiated flow ka destination allowed hai? (host loopback / gateway / broadcast nahi)
+pub fn destination_allowed(dst: [u8; 4], gateway: [u8; 4]) -> bool {
+    let ip = Ipv4Addr::from(dst);
+    !(ip.is_loopback() || ip.is_unspecified() || ip.is_broadcast() || ip.is_multicast() || dst == gateway)
+}
+
+impl Nat {
+    pub fn new(guest_ip: [u8; 4]) -> Self {
+        let (connect_tx, connect_rx) = channel();
+        let (dns_tx, dns_rx) = channel();
+        Self {
+            guest_ip,
+            tcp: HashMap::new(),
+            udp: HashMap::new(),
+            connect_tx,
+            connect_rx,
+            dns_tx,
+            dns_rx,
+            isn_seed: 0x5A5A_0000,
+            stats: NatStats::default(),
+            domains: Vec::new(),
+        }
+    }
+
+    pub fn tcp_flows(&self) -> usize {
+        self.tcp.len()
+    }
+
+    /// Guest TCP segment (`dst` remote). Turant bhejne wale frames return.
+    pub fn on_tcp(&mut self, sink: &dyn FrameSink, dst: [u8; 4], tcp: &[u8], gateway: [u8; 4]) -> Vec<Vec<u8>> {
+        if tcp.len() < 20 {
+            return Vec::new();
+        }
+        let sport = u16::from_be_bytes([tcp[0], tcp[1]]);
+        let dport = u16::from_be_bytes([tcp[2], tcp[3]]);
+        let seq = u32::from_be_bytes([tcp[4], tcp[5], tcp[6], tcp[7]]);
+        let ackn = u32::from_be_bytes([tcp[8], tcp[9], tcp[10], tcp[11]]);
+        let off = ((tcp[12] >> 4) as usize) * 4;
+        if off < 20 || off > tcp.len() {
+            return Vec::new();
+        }
+        let flags = tcp[13];
+        let wnd = u16::from_be_bytes([tcp[14], tcp[15]]) as u32;
+        let payload = &tcp[off..];
+        let key: FlowKey = (sport, dst, dport);
+        let gip = self.guest_ip;
+        let rst_for = |seq_out: u32, ack_out: u32| sink.tcp(dst, dport, gip, sport, seq_out, ack_out, RST | ACK, false, &[]);
+
+        if flags & RST != 0 {
+            if let Some(f) = self.tcp.remove(&key) {
+                if let Some(s) = f.stream {
+                    let _ = s.shutdown(Shutdown::Both);
+                }
+            }
+            return Vec::new();
+        }
+
+        if flags & SYN != 0 && flags & ACK == 0 {
+            if let Some(f) = self.tcp.get(&key) {
+                // SYN retransmit: connect abhi chal raha hai ya SYN-ACK dobara bhejo.
+                return if f.phase == TcpPhase::SynRcvd {
+                    vec![sink.tcp(dst, dport, gip, sport, f.snd_isn, f.rcv_nxt, SYN | ACK, true, &[])]
+                } else {
+                    Vec::new()
+                };
+            }
+            if !destination_allowed(dst, gateway) {
+                self.stats.blocked += 1;
+                return vec![rst_for(0, seq.wrapping_add(1))];
+            }
+            self.isn_seed = self.isn_seed.wrapping_add(0x0001_0F13);
+            let isn = self.isn_seed;
+            self.tcp.insert(
+                key,
+                TcpFlow {
+                    phase: TcpPhase::Connecting,
+                    stream: None,
+                    rcv_nxt: seq.wrapping_add(1),
+                    snd_isn: isn,
+                    snd_nxt: isn.wrapping_add(1),
+                    snd_una: isn.wrapping_add(1),
+                    guest_wnd: wnd.max(1),
+                    to_host: Vec::new(),
+                    guest_fin: false,
+                    host_shut: false,
+                    host_eof: false,
+                    fin_sent: false,
+                    last: Instant::now(),
+                },
+            );
+            let tx = self.connect_tx.clone();
+            let addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::from(dst), dport));
+            std::thread::spawn(move || {
+                let r = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT);
+                let _ = tx.send((key, r));
+            });
+            return Vec::new();
+        }
+
+        let Some(f) = self.tcp.get_mut(&key) else {
+            // Unknown flow: RST (guest hang na kare).
+            if flags & ACK != 0 {
+                return vec![rst_for(ackn, 0)];
+            }
+            return vec![rst_for(0, seq.wrapping_add(payload.len() as u32))];
+        };
+        f.last = Instant::now();
+        f.guest_wnd = wnd;
+        let mut out = Vec::new();
+
+        if flags & ACK != 0 {
+            // ACK in (snd_una, snd_nxt]
+            let acked = ackn.wrapping_sub(f.snd_una);
+            let outstanding = f.snd_nxt.wrapping_sub(f.snd_una);
+            if acked <= outstanding {
+                f.snd_una = ackn;
+            }
+            if f.phase == TcpPhase::SynRcvd && ackn == f.snd_isn.wrapping_add(1) {
+                f.phase = TcpPhase::Established;
+            }
+        }
+        if f.phase == TcpPhase::Connecting {
+            return out;
+        }
+
+        let mut need_ack = false;
+        if !payload.is_empty() {
+            if seq == f.rcv_nxt && f.to_host.len() + payload.len() <= TO_HOST_CAP && !f.guest_fin {
+                f.to_host.extend_from_slice(payload);
+                f.rcv_nxt = f.rcv_nxt.wrapping_add(payload.len() as u32);
+                self.stats.bytes_out += payload.len() as u64;
+            }
+            need_ack = true; // in-order -> naya ACK; warna duplicate ACK
+        }
+        if flags & FIN != 0 && seq.wrapping_add(payload.len() as u32) == f.rcv_nxt && !f.guest_fin {
+            f.rcv_nxt = f.rcv_nxt.wrapping_add(1);
+            f.guest_fin = true;
+            need_ack = true;
+        }
+        if need_ack {
+            out.push(sink.tcp(dst, dport, gip, sport, f.snd_nxt, f.rcv_nxt, ACK, false, &[]));
+        }
+        out
+    }
+
+    /// Guest UDP datagram (non-DNS).
+    pub fn on_udp(&mut self, sport: u16, dst: [u8; 4], dport: u16, data: &[u8], gateway: [u8; 4]) {
+        if !destination_allowed(dst, gateway) {
+            self.stats.blocked += 1;
+            return;
+        }
+        let key: FlowKey = (sport, dst, dport);
+        if !self.udp.contains_key(&key) {
+            let Ok(sock) = UdpSocket::bind("0.0.0.0:0") else { return };
+            if sock.connect(SocketAddrV4::new(Ipv4Addr::from(dst), dport)).is_err() || sock.set_nonblocking(true).is_err() {
+                return;
+            }
+            self.stats.udp_flows += 1;
+            self.udp.insert(key, UdpFlow { sock, last: Instant::now() });
+        }
+        if let Some(f) = self.udp.get_mut(&key) {
+            f.last = Instant::now();
+            if f.sock.send(data).is_ok() {
+                self.stats.bytes_out += data.len() as u64;
+            }
+        }
+    }
+
+    /// DNS query (guest -> `server:53`). Jawab baad me `poll` se aata hai.
+    pub fn on_dns(&mut self, guest_ip: [u8; 4], sport: u16, server: [u8; 4], query: &[u8]) {
+        let Some((name, qtype, q_end)) = parse_question(query) else { return };
+        self.stats.dns_queries += 1;
+        self.domains.push(name.clone());
+        let tx = self.dns_tx.clone();
+        let query = query[..q_end].to_vec();
+        std::thread::spawn(move || {
+            let answer = resolve(&name, qtype);
+            let resp = build_dns_response(&query, answer);
+            let _ = tx.send((guest_ip, sport, server, resp));
+        });
+    }
+
+    /// Host side se aaye events -> guest frames. `budget` = max frames (RX backlog control).
+    pub fn poll(&mut self, sink: &dyn FrameSink, budget: usize) -> Vec<Vec<u8>> {
+        let mut out = Vec::new();
+        let gip = self.guest_ip;
+
+        // DNS answers
+        while let Ok((guest_ip, sport, server, resp)) = self.dns_rx.try_recv() {
+            out.push(sink.udp(server, 53, guest_ip, sport, &resp));
+        }
+
+        // Finished connects
+        while let Ok((key, res)) = self.connect_rx.try_recv() {
+            let (sport, dst, dport) = key;
+            let Some(f) = self.tcp.get_mut(&key) else { continue };
+            match res.and_then(|s| s.set_nonblocking(true).map(|_| s)) {
+                Ok(s) => {
+                    let _ = s.set_nodelay(true);
+                    f.stream = Some(s);
+                    f.phase = TcpPhase::SynRcvd;
+                    self.stats.tcp_opened += 1;
+                    out.push(sink.tcp(dst, dport, gip, sport, f.snd_isn, f.rcv_nxt, SYN | ACK, true, &[]));
+                }
+                Err(_) => {
+                    self.stats.tcp_refused += 1;
+                    out.push(sink.tcp(dst, dport, gip, sport, 0, f.rcv_nxt, RST | ACK, false, &[]));
+                    self.tcp.remove(&key);
+                }
+            }
+        }
+
+        // TCP relay
+        let mut dead = Vec::new();
+        let mut buf = [0u8; MSS];
+        for (key, f) in self.tcp.iter_mut() {
+            let (sport, dst, dport) = *key;
+            if f.phase == TcpPhase::Connecting {
+                if f.last.elapsed() > CONNECT_TIMEOUT + Duration::from_secs(5) {
+                    dead.push(*key);
+                }
+                continue;
+            }
+            let Some(stream) = f.stream.as_mut() else { continue };
+            // guest -> host
+            while !f.to_host.is_empty() {
+                match stream.write(&f.to_host) {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        f.to_host.drain(..n);
+                    }
+                    Err(e) if e.kind() == ErrorKind::WouldBlock => break,
+                    Err(_) => {
+                        out.push(sink.tcp(dst, dport, gip, sport, f.snd_nxt, f.rcv_nxt, RST | ACK, false, &[]));
+                        dead.push(*key);
+                        break;
+                    }
+                }
+            }
+            if f.guest_fin && f.to_host.is_empty() && !f.host_shut {
+                let _ = stream.shutdown(Shutdown::Write);
+                f.host_shut = true;
+            }
+            // host -> guest (window ke andar)
+            if f.phase == TcpPhase::Established && !f.host_eof {
+                loop {
+                    if out.len() >= budget {
+                        break;
+                    }
+                    let in_flight = f.snd_nxt.wrapping_sub(f.snd_una);
+                    let room = f.guest_wnd.saturating_sub(in_flight) as usize;
+                    if room == 0 {
+                        break;
+                    }
+                    let want = room.min(MSS);
+                    match stream.read(&mut buf[..want]) {
+                        Ok(0) => {
+                            f.host_eof = true;
+                            break;
+                        }
+                        Ok(n) => {
+                            out.push(sink.tcp(dst, dport, gip, sport, f.snd_nxt, f.rcv_nxt, ACK | PSH, false, &buf[..n]));
+                            f.snd_nxt = f.snd_nxt.wrapping_add(n as u32);
+                            f.last = Instant::now();
+                            self.stats.bytes_in += n as u64;
+                        }
+                        Err(e) if e.kind() == ErrorKind::WouldBlock => break,
+                        Err(_) => {
+                            out.push(sink.tcp(dst, dport, gip, sport, f.snd_nxt, f.rcv_nxt, RST | ACK, false, &[]));
+                            dead.push(*key);
+                            break;
+                        }
+                    }
+                }
+            }
+            if f.host_eof && !f.fin_sent {
+                out.push(sink.tcp(dst, dport, gip, sport, f.snd_nxt, f.rcv_nxt, FIN | ACK, false, &[]));
+                f.snd_nxt = f.snd_nxt.wrapping_add(1);
+                f.fin_sent = true;
+            }
+            let done = f.guest_fin && f.fin_sent && f.snd_una == f.snd_nxt && f.to_host.is_empty();
+            if done || f.last.elapsed() > TCP_IDLE {
+                dead.push(*key);
+            }
+        }
+        for k in dead {
+            if let Some(f) = self.tcp.remove(&k) {
+                if let Some(s) = f.stream {
+                    let _ = s.shutdown(Shutdown::Both);
+                }
+            }
+        }
+
+        // UDP replies + expiry
+        let mut udp_dead = Vec::new();
+        let mut ubuf = [0u8; 65536];
+        for (key, f) in self.udp.iter_mut() {
+            let (sport, dst, dport) = *key;
+            while out.len() < budget {
+                match f.sock.recv(&mut ubuf) {
+                    Ok(n) => {
+                        out.push(sink.udp(dst, dport, gip, sport, &ubuf[..n]));
+                        self.stats.bytes_in += n as u64;
+                        f.last = Instant::now();
+                    }
+                    Err(_) => break,
+                }
+            }
+            if f.last.elapsed() > UDP_IDLE {
+                udp_dead.push(*key);
+            }
+        }
+        for k in udp_dead {
+            self.udp.remove(&k);
+        }
+        out
+    }
+}
+
+/// DNS question parse: `(name, qtype, end_of_question)`.
+pub fn parse_question(q: &[u8]) -> Option<(String, u16, usize)> {
+    if q.len() < 12 || u16::from_be_bytes([q[4], q[5]]) == 0 {
+        return None;
+    }
+    let mut i = 12;
+    let mut labels = Vec::new();
+    loop {
+        let len = *q.get(i)? as usize;
+        i += 1;
+        if len == 0 {
+            break;
+        }
+        if len > 63 {
+            return None;
+        }
+        labels.push(String::from_utf8_lossy(q.get(i..i + len)?).to_string());
+        i += len;
+    }
+    let qtype = u16::from_be_bytes([*q.get(i)?, *q.get(i + 1)?]);
+    Some((labels.join("."), qtype, i + 4))
+}
+
+/// `None` = NXDOMAIN; `Some(addrs)` = NOERROR with these A records.
+fn resolve(name: &str, qtype: u16) -> Option<Vec<Ipv4Addr>> {
+    if qtype != 1 {
+        // AAAA / HTTPS / others: guest IPv4-only — khali NOERROR.
+        return Some(Vec::new());
+    }
+    match (name, 0u16).to_socket_addrs() {
+        Ok(it) => {
+            let mut v: Vec<Ipv4Addr> = it
+                .filter_map(|a| match a {
+                    SocketAddr::V4(v4) => Some(*v4.ip()),
+                    _ => None,
+                })
+                .collect();
+            v.dedup();
+            Some(v)
+        }
+        Err(_) => None,
+    }
+}
+
+/// `query` = header + question (exactly). Answer section A records, TTL 60.
+pub fn build_dns_response(query: &[u8], answer: Option<Vec<Ipv4Addr>>) -> Vec<u8> {
+    let mut r = Vec::with_capacity(query.len() + 64);
+    r.extend_from_slice(&query[0..2]);
+    let rd = query[2] & 0x01;
+    let (rcode, addrs) = match answer {
+        Some(a) => (0u8, a),
+        None => (3u8, Vec::new()),
+    };
+    r.push(0x80 | rd); // QR=1, opcode 0, RD copied
+    r.push(0x80 | rcode); // RA=1
+    r.extend_from_slice(&1u16.to_be_bytes());
+    r.extend_from_slice(&(addrs.len() as u16).to_be_bytes());
+    r.extend_from_slice(&0u32.to_be_bytes());
+    r.extend_from_slice(&query[12..]);
+    for a in addrs {
+        r.extend_from_slice(&[0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01]);
+        r.extend_from_slice(&60u32.to_be_bytes());
+        r.extend_from_slice(&4u16.to_be_bytes());
+        r.extend_from_slice(&a.octets());
+    }
+    r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+
+    /// Frames ko simple tuple me record karta hai.
+    struct Rec;
+    impl FrameSink for Rec {
+        fn tcp(&self, src: [u8; 4], sport: u16, dst: [u8; 4], dport: u16, seq: u32, ack: u32, flags: u8, mss: bool, data: &[u8]) -> Vec<u8> {
+            let mut v = vec![b'T', flags, mss as u8];
+            v.extend_from_slice(&src);
+            v.extend_from_slice(&sport.to_be_bytes());
+            v.extend_from_slice(&dst);
+            v.extend_from_slice(&dport.to_be_bytes());
+            v.extend_from_slice(&seq.to_be_bytes());
+            v.extend_from_slice(&ack.to_be_bytes());
+            v.extend_from_slice(data);
+            v
+        }
+        fn udp(&self, src: [u8; 4], sport: u16, dst: [u8; 4], dport: u16, data: &[u8]) -> Vec<u8> {
+            let mut v = vec![b'U'];
+            v.extend_from_slice(&src);
+            v.extend_from_slice(&sport.to_be_bytes());
+            v.extend_from_slice(&dst);
+            v.extend_from_slice(&dport.to_be_bytes());
+            v.extend_from_slice(data);
+            v
+        }
+    }
+
+    fn seg(sport: u16, dport: u16, seq: u32, ack: u32, flags: u8, data: &[u8]) -> Vec<u8> {
+        let mut t = vec![0u8; 20];
+        t[0..2].copy_from_slice(&sport.to_be_bytes());
+        t[2..4].copy_from_slice(&dport.to_be_bytes());
+        t[4..8].copy_from_slice(&seq.to_be_bytes());
+        t[8..12].copy_from_slice(&ack.to_be_bytes());
+        t[12] = 0x50;
+        t[13] = flags;
+        t[14..16].copy_from_slice(&65535u16.to_be_bytes());
+        t.extend_from_slice(data);
+        t
+    }
+
+    fn u32_at(f: &[u8], o: usize) -> u32 {
+        u32::from_be_bytes(f[o..o + 4].try_into().unwrap())
+    }
+
+    const GW: [u8; 4] = [10, 0, 2, 2];
+
+    fn poll_until(nat: &mut Nat, pred: impl Fn(&[Vec<u8>]) -> bool) -> Vec<Vec<u8>> {
+        let mut all = Vec::new();
+        for _ in 0..400 {
+            all.extend(nat.poll(&Rec, 64));
+            if pred(&all) {
+                return all;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        all
+    }
+
+    /// Real localhost echo server tak poora handshake + data + close (loopback block ko
+    /// bypass karne ke liye test 127.0.0.1 ko allowed dst maan kar `connect` path chalata hai).
+    #[test]
+    fn tcp_relay_round_trip_through_real_socket() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut b = [0u8; 5];
+            s.read_exact(&mut b).unwrap();
+            s.write_all(&b.to_ascii_uppercase()).unwrap();
+            // close -> guest gets FIN
+        });
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        let dst = [127, 0, 0, 1];
+        // Gateway param ko kuch aur rakh ke loopback-block test se alag: is test me direct
+        // `on_tcp` ke andar destination_allowed loopback ko block karega, isliye flow manually.
+        assert!(!destination_allowed(dst, GW));
+        // Manually insert as if allowed: use a non-loopback-looking key path by calling internals.
+        nat.isn_seed = 1000;
+        let key: FlowKey = (5000, dst, port);
+        nat.tcp.insert(
+            key,
+            TcpFlow {
+                phase: TcpPhase::Connecting,
+                stream: None,
+                rcv_nxt: 101,
+                snd_isn: 7000,
+                snd_nxt: 7001,
+                snd_una: 7001,
+                guest_wnd: 65535,
+                to_host: Vec::new(),
+                guest_fin: false,
+                host_shut: false,
+                host_eof: false,
+                fin_sent: false,
+                last: Instant::now(),
+            },
+        );
+        let tx = nat.connect_tx.clone();
+        std::thread::spawn(move || {
+            let r = TcpStream::connect(("127.0.0.1", port));
+            let _ = tx.send((key, r));
+        });
+        // SYN-ACK with MSS
+        let f = poll_until(&mut nat, |a| a.iter().any(|f| f[0] == b'T' && f[1] == SYN | ACK));
+        let synack = f.iter().find(|f| f[1] == SYN | ACK).unwrap();
+        assert_eq!(synack[2], 1); // MSS option
+        assert_eq!(u32_at(synack, 15), 7000);
+        assert_eq!(u32_at(synack, 19), 101);
+        // Guest ACK + data "hello"
+        assert!(nat.on_tcp(&Rec, dst, &seg(5000, port, 101, 7001, ACK, &[]), GW).is_empty());
+        let acks = nat.on_tcp(&Rec, dst, &seg(5000, port, 101, 7001, ACK | PSH, b"hello"), GW);
+        assert_eq!(u32_at(&acks[0], 19), 106); // acked 5 bytes
+        // Out-of-order segment -> duplicate ACK (rcv_nxt unchanged)
+        let dup = nat.on_tcp(&Rec, dst, &seg(5000, port, 200, 7001, ACK | PSH, b"zz"), GW);
+        assert_eq!(u32_at(&dup[0], 19), 106);
+        // Echo "HELLO" arrives, then FIN from host.
+        let f = poll_until(&mut nat, |a| a.iter().any(|f| f[1] & FIN != 0));
+        let data: Vec<u8> = f.iter().filter(|f| f[1] & PSH != 0).flat_map(|f| f[23..].to_vec()).collect();
+        assert_eq!(data, b"HELLO");
+        assert_eq!(nat.stats.bytes_in, 5);
+        assert_eq!(nat.stats.bytes_out, 5);
+    }
+
+    #[test]
+    fn syn_to_loopback_or_gateway_is_refused() {
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        for dst in [[127, 0, 0, 1], GW, [255, 255, 255, 255]] {
+            let out = nat.on_tcp(&Rec, dst, &seg(4000, 80, 1, 0, SYN, &[]), GW);
+            assert_eq!(out.len(), 1);
+            assert_eq!(out[0][1], RST | ACK);
+        }
+        assert_eq!(nat.stats.blocked, 3);
+        assert_eq!(nat.tcp_flows(), 0);
+    }
+
+    #[test]
+    fn unknown_flow_gets_rst() {
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        let out = nat.on_tcp(&Rec, [93, 184, 216, 34], &seg(4000, 80, 5, 9, ACK, b"x"), GW);
+        assert_eq!(out[0][1], RST | ACK);
+    }
+
+    #[test]
+    fn dns_response_shape() {
+        // Query: id 0xBEEF, RD, 1 question "a.b" A IN
+        let mut q = vec![0xBE, 0xEF, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
+        q.extend_from_slice(&[1, b'a', 1, b'b', 0, 0, 1, 0, 1]);
+        let (name, qtype, end) = parse_question(&q).unwrap();
+        assert_eq!((name.as_str(), qtype, end), ("a.b", 1, q.len()));
+        let r = build_dns_response(&q, Some(vec![Ipv4Addr::new(1, 2, 3, 4)]));
+        assert_eq!(&r[0..4], &[0xBE, 0xEF, 0x81, 0x80]);
+        assert_eq!(u16::from_be_bytes([r[6], r[7]]), 1);
+        assert_eq!(&r[r.len() - 4..], &[1, 2, 3, 4]);
+        let nx = build_dns_response(&q, None);
+        assert_eq!(nx[3] & 0x0F, 3);
+    }
+
+    #[test]
+    fn dns_resolves_localhost_through_host_resolver() {
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        let mut q = vec![0x12, 0x34, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
+        q.extend_from_slice(&[9]);
+        q.extend_from_slice(b"localhost");
+        q.extend_from_slice(&[0, 0, 1, 0, 1]);
+        nat.on_dns([10, 0, 2, 15], 3333, [10, 0, 2, 3], &q);
+        let f = poll_until(&mut nat, |a| !a.is_empty());
+        assert_eq!(f[0][0], b'U');
+        assert!(f[0].ends_with(&[127, 0, 0, 1]), "{:?}", f[0]);
+        assert_eq!(nat.domains, vec!["localhost"]);
+    }
+}

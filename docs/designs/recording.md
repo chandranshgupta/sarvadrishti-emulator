@@ -7,7 +7,7 @@ always records; the Control Center only displays and exports.
 
 | Question | Decision | Why |
 |---|---|---|
-| Where runs live | `%LOCALAPPDATA%\xavd\runs\<run-id>\` (override `--runs-dir`) | Per Windows user, private, works on any PC |
+| Where runs live | `%LOCALAPPDATA%\sarvadrishti\runs\<run-id>\` (override `--runs-dir`) | Per Windows user, private, works on any PC |
 | Run id / trace id | `20261202T183027Z-506c` (UTC time + pid) | Sortable, unique per run, on every event |
 | Event format | JSON Lines, `events.jsonl` | Appendable, streamable, one parser for file and channel |
 | Live channel | AF_UNIX socket `<run>/live.sock` | No network port; same code on Windows 10 1803+, Linux, macOS; access limited by the folder's user-only permissions |
@@ -41,7 +41,7 @@ written as `***` by the recorder itself.
 | `run_start` / `run_end` | start; end with `status` (`ok` or the error message) |
 | `span_start` / `span_end` | each boot stage and RAM dump: `step`, `depth`, `duration_us`, `status` = `ok` / `error` (+`error`) / `abandoned` (left by an early return) |
 | `touch` | file reads/writes with target and bytes |
-| `log` | every console line of `xavd boot` (`label : value` becomes `name` + `value`) |
+| `log` | every console line of `sarvadrishti boot` (`label : value` becomes `name` + `value`) |
 | `serial` | each kernel console line |
 | `milestone` | `kernel_started`, `init_started`, `kernel_init_done`, `zygote_seen`, `android_input_driver_ok`, `gpu_renderer_connected` |
 | `counters` | every second: exits per kind per second, IRQs, per-vCPU runs/halts, per-disk bytes read/written and flushes, NAT bytes and flows, GPU contexts/submits/errors, host CPU % (100 = one core) and working set |
@@ -54,13 +54,13 @@ written as `***` by the recorder itself.
 
 UTF-8 lines. On connect the server sends the whole `events.jsonl` so far, then one marker line
 `{"kind":"channel","name":"replay_end"}` (live only, never written to the file), then every new
-line. A client that wants only new results (like `xavd focus`) skips everything up to the marker.
+line. A client that wants only new results (like `sarvadrishti focus`) skips everything up to the marker.
 The client may send `ping`, `dump`, and the App Focus commands (`focus`, `focus-apk`, `unfocus`,
 `focus-dump`; see `app-focus.md`). A line over 256 bytes, or anything else, closes that client
 and logs `rejected_command`. A client that falls 65,536 lines behind is dropped, so the VM never
 waits on a viewer.
 
-`xavd watch [--run ID] [--dump] [--runs-dir D]` is the reference client until the Control Center exists.
+`sarvadrishti watch [--run ID] [--dump] [--runs-dir D]` is the reference client until the Control Center exists.
 
 ## Measured (2026-12-02, Android 13, 3 GB RAM, RTX host GL)
 
@@ -72,11 +72,11 @@ waits on a viewer.
 
 ## Disk cap
 
-Before each new run, xavd deletes the **oldest finished** runs until the runs folder is under
+Before each new run, sarvadrishti deletes the **oldest finished** runs until the runs folder is under
 `--runs-max-gb` (from settings, default 2; `0` = never delete). A running phone (`live.sock` present) and the new
 run are never deleted; only folders that contain `run.json` are touched. Every scan and every
 deletion is an event (`cleanup` `runs_scan` / `run_deleted`). Measured before the cap existed:
-the 2026-12-02 test runs wrote 3 to 7 GB each under `%LOCALAPPDATA%\xavd\runs` on C:.
+the 2026-12-02 test runs wrote 3 to 7 GB each under `%LOCALAPPDATA%\sarvadrishti\runs` on C:.
 
 ## Shutdown time
 

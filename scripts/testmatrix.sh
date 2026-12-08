@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# xavd functional test matrix: boots, checks every subsystem, reboots for persistence.
+# sarvadrishti functional test matrix: boots, checks every subsystem, reboots for persistence.
 # Usage: scripts/testmatrix.sh [out_dir]
 set -u
 . "$(dirname "$0")/lib.sh"
@@ -10,10 +10,10 @@ pass() { RESULTS+=("PASS | $1 | $2"); echo "PASS  $1  ($2)"; }
 fail() { RESULTS+=("FAIL | $1 | $2"); echo "FAIL  $1  ($2)"; }
 sh_() { adbx -s "$SERIAL" shell "$@" 2>/dev/null | tr -d '\r'; }
 
-xavd_running && { echo "xavd already running; stop it first"; exit 2; }
+sarvadrishti_running && { echo "sarvadrishti already running; stop it first"; exit 2; }
 
 # ---- boot 1
-t0=$(now_ms); xavd_start "$OUT/boot1.log"
+t0=$(now_ms); sarvadrishti_start "$OUT/boot1.log"
 ms=$(wait_boot "$SERIAL" "$t0" 300) && [ "$ms" -le 120000 ] && pass "Cold boot" "${ms} ms to sys.boot_completed" || fail "Cold boot" "$ms"
 sleep 10
 
@@ -61,15 +61,15 @@ c=$(sh_ logcat -d -b crash | grep -c "Fatal signal")
 
 # persistence marker + clean shutdown
 M="tm-$(date +%s)"; sh_ "echo $M > /data/local/tmp/tm_marker; sync"; sleep 3
-s=$(xavd_stop)
+s=$(sarvadrishti_stop)
 [ "$s" = "clean" ] && grep -aq "guest powered off" "$OUT/boot1.log" && pass "Clean shutdown" "ACPI S5" || fail "Clean shutdown" "$s"
 
 # ---- boot 2
-t0=$(now_ms); xavd_start "$OUT/boot2.log"
+t0=$(now_ms); sarvadrishti_start "$OUT/boot2.log"
 ms=$(wait_boot "$SERIAL" "$t0" 300) && pass "Reboot" "${ms} ms" || fail "Reboot" "$ms"
 got=$(sh_ cat /data/local/tmp/tm_marker)
 [ "$got" = "$M" ] && pass "Persistence across reboot" "marker intact" || fail "Persistence across reboot" "got '${got}'"
-xavd_stop >/dev/null
+sarvadrishti_stop >/dev/null
 
 echo
 echo "| Result | Check | Detail |"
