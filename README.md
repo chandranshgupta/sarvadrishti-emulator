@@ -8,26 +8,27 @@
 <h3 align="center">An open Android emulator for Windows, written in Rust, that lets you see and change everything.</h3>
 
 <p align="center">
-  <b>Runs from 1 CPU and 2 GB</b> · <b>x86 and ARM apps</b> · <b>each app in its own window</b> · <b>live traffic and memory inspection</b>
+  <b>Runs from 1 CPU and 2 GB</b> · <b>x86 and ARM apps</b> · <b>swappable ROMs (in development)</b> · <b>each app in its own window</b> · <b>live traffic and memory inspection</b>
 </p>
 
-| | |
+| Highlight | What you get |
 |---|---|
-| 🦀 **Its own engine, in Rust** | A virtual machine on Windows' built-in hypervisor, with no third-party crates in the engine |
-| 🪶 **Light** | Starts with 1 CPU and 2 GB of phone memory; booted 10 of 10 times on a single core |
-| ⚡ **Quick apps** | Opened Settings 2–4× faster than Google's emulator [in our benchmarks](#benchmarks) |
-| 📱 **x86 and ARM** | x86_64 apps natively; 64-bit ARM apps through an optional translator |
-| 🪟 **Apps like Windows apps** | One window per app, desktop shortcuts with the app's own icon, drag in an APK |
-| 🔎 **See everything** | Full packet capture, DNS, RAM dumps with every string, CPU and disk graphs, all live |
-| 🎯 **App Focus** | One app only: block everyone else, get its pcap, its memory and its stats |
-| 🔓 **Change everything** | `adb root`, writable `/system`, editable build properties, all source open |
-| 🧰 **One-click setup** | `Sarvadrishti.bat` checks, repairs and installs; every download is pinned and checksummed |
-| 🎮 **Your graphics card** | The phone's screen is drawn on your GPU |
-| 🔒 **Private** | No account; the emulator itself sends no telemetry; offline mode for unknown apps; your data stays on the drive you pick |
-| 🆓 **Free** | Apache-2.0, commercial use allowed, [just give credit](#licence) |
+| <img src="docs/icons/layers.svg" width="18" height="18" alt=""> **Its own engine, in Rust** | A virtual machine on Windows' built-in hypervisor, with no third-party crates in the engine |
+| <img src="docs/icons/memory-stick.svg" width="18" height="18" alt=""> **Light** | Starts with 1 CPU and 2 GB of phone memory; booted 10 of 10 times on a single core |
+| <img src="docs/icons/gauge.svg" width="18" height="18" alt=""> **Quick apps** | Opened Settings 2–4× faster than Google's emulator [in our benchmarks](#benchmarks) |
+| <img src="docs/icons/arrow-down-up.svg" width="18" height="18" alt=""> **x86 and ARM** | x86_64 apps natively; 64-bit ARM apps through an optional translator |
+| <img src="docs/icons/refresh-cw.svg" width="18" height="18" alt=""> **Swappable Android ROMs** | **In development:** choose the Android version or ROM the phone runs. Today it runs Android 13 |
+| <img src="docs/icons/layout-grid.svg" width="18" height="18" alt=""> **Apps like Windows apps** | One window per app, desktop shortcuts with the app's own icon, drag in an APK |
+| <img src="docs/icons/search.svg" width="18" height="18" alt=""> **See everything** | Full packet capture, DNS, RAM dumps with every string, CPU and disk graphs, all live |
+| <img src="docs/icons/scan-line.svg" width="18" height="18" alt=""> **App Focus** | One app only: block everyone else, get its pcap, its memory and its stats |
+| <img src="docs/icons/wrench.svg" width="18" height="18" alt=""> **Change everything** | `adb root`, writable `/system`, editable build properties, all source open |
+| <img src="docs/icons/download.svg" width="18" height="18" alt=""> **One-click setup** | `Sarvadrishti.bat` checks, repairs and installs; every download is pinned and checksummed |
+| <img src="docs/icons/activity.svg" width="18" height="18" alt=""> **Your graphics card** | The phone's screen is drawn on your GPU |
+| <img src="docs/icons/lock.svg" width="18" height="18" alt=""> **Private** | No account; the emulator itself sends no telemetry; offline mode for unknown apps; your data stays on the drive you pick |
+| <img src="docs/icons/badge-check.svg" width="18" height="18" alt=""> **Free** | Apache-2.0, commercial use allowed, [just give credit](#licence) |
 
 > **Early preview.** It works on real hardware, and this page says exactly what has and has not been
-> tested. **Android 13 today**; choosing other Android versions or ROMs is planned, not built.
+> tested. **Android 13 today**; swappable Android versions and ROMs are in development.
 
 ## Screenshots
 
@@ -187,7 +188,7 @@ Method and raw data: [`docs/benchmark-method.md`](docs/benchmark-method.md),
 
 ## Known limits
 
-- Windows only. Android 13 only (choosing other versions or ROMs is planned).
+- Windows only. Android 13 only for now; swappable ROMs are in development.
 - ARM support covers 64-bit `arm64-v8a`; 32-bit-only ARM apps do not run.
 - No camera, no audio, no Play Store.
 - Chrome does not start yet (graphics configuration).
