@@ -1,0 +1,23 @@
+[package]
+name = "xavd-control-center"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "xavd Control Center: live view of running phones, App Focus controls, run history"
+
+# Apna workspace: root xavd workspace (zero-dependency runtime) se alag rahe, Tauri deps wahan na aayein.
+[workspace]
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tauri = "2.13.0"
+xavd-trace = { path = "../crates/xavd-trace" }
+
+[build-dependencies]
+tauri-build = "2.8.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

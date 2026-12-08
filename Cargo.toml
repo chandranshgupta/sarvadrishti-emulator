@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/xavd-img",
+    "crates/xavd-loader",
+    "crates/xavd-hv",
+    "crates/xavd-virtio",
+    "crates/xavd-dev",
+    "crates/xavd-trace",
+    "crates/xavd-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.75"
+authors = ["ANVI project"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

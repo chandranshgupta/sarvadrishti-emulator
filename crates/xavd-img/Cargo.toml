@@ -1,0 +1,9 @@
+[package]
+name = "xavd-img"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Android virtual-device image forensics: GPT, liblp super metadata, LZ4, cpio, qcow2, AVD config"
+
+[dependencies]

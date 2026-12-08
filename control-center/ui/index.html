@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarvadrishti</title>
+<link rel="icon" type="image/png" href="brand/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <span class="brandplate"><img class="brandlogo" src="brand/logo-dark.png" alt="सर्वदृष्टि Sarvadrishti"></span>
+    <label class="searchbox"><span class="ico i-search"></span><input id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></label>
+    <span class="spacer"></span>
+    <div id="phonebox">
+      <span id="pmsg" class="muted"></span>
+      <span class="phonepill" id="ppill"><span class="dot" id="pdot"></span><span id="pstate">Checking…</span></span>
+      <button id="pbtn" class="primary" disabled>Start phone</button>
+    </div>
+    <div class="segs" role="group" aria-label="Section">
+      <button data-view="apps" class="nav on" title="Apps"><span class="ico i-layout-grid"></span><span class="lbl">Apps</span></button>
+      <button data-view="monitor" class="nav" title="Monitor"><span class="ico i-activity"></span><span class="lbl">Monitor</span></button>
+      <button data-view="settings" class="nav" title="Settings"><span class="ico i-settings"></span><span class="lbl">Settings</span></button>
+    </div>
+    <button id="themebtn" class="iconbtn" title="Light or dark" aria-label="Switch light or dark theme"><span class="ico i-sun" id="themeico"></span></button>
+  </header>
+
+  <section id="view-apps" class="view on">
+    <header class="bar-head">
+      <h1>Apps</h1>
+      <label class="check"><input id="showsys" type="checkbox" checked> Built-in apps</label>
+      <button id="apps-refresh"><span class="ico i-refresh"></span>Refresh</button>
+    </header>
+    <div class="install">
+      <input id="apkpath" placeholder="Drop an .apk file on this window, or paste its full path" spellcheck="false" autocomplete="off">
+      <button id="apkbtn" class="primary">Install and open</button>
+    </div>
+    <div id="appmsg" class="muted" role="status"></div>
+    <div id="appgrid"></div>
+    <div id="dropzone" hidden>Drop the APK to install and open it</div>
+  </section>
+
+  <section id="view-monitor" class="view">
+    <aside id="side">
+      <div class="side-head"><span>Runs</span><button id="refresh" class="iconbtn" title="Refresh list" aria-label="Refresh list"><span class="ico i-refresh"></span></button></div>
+      <div id="runs" role="list"></div>
+      <div class="side-foot" id="runsdir"></div>
+    </aside>
+    <main id="main">
+      <header id="head">
+        <div>
+          <div id="title">No run selected</div>
+          <div id="sub" class="muted">Pick a run on the left. Live runs stream; older runs open from their saved events.</div>
+        </div>
+        <div class="row">
+          <button id="delrun" hidden>Delete run</button>
+          <div id="status" class="pill">idle</div>
+        </div>
+      </header>
+
+      <nav id="tabs" role="tablist">
+        <button data-tab="live" class="on">Live</button>
+        <button data-tab="boot">Boot</button>
+        <button data-tab="net">Network</button>
+        <button data-tab="serial">Serial</button>
+        <button data-tab="focus">App Focus</button>
+        <button data-tab="files">Files</button>
+        <button data-tab="events">Events</button>
+      </nav>
+
+      <section id="tab-live" class="tab on">
+        <div class="cards" id="cards"></div>
+        <div class="grid2">
+          <div class="panel"><h3>VM exits per second</h3><div id="exits"></div></div>
+          <div class="panel"><h3>Disks (total)</h3><div id="disks"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-boot" class="tab">
+        <div class="panel"><h3>Milestones</h3><div id="milestones"></div></div>
+        <div class="panel"><h3>Steps</h3><table id="spans"><thead><tr><th>Step</th><th class="r">Duration</th><th>Status</th><th>Detail</th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <section id="tab-net" class="tab">
+        <div class="grid2">
+          <div class="panel"><h3>DNS lookups <span class="muted" id="dnscount"></span></h3><table id="dns"><thead><tr><th>Domain</th><th class="r">Count</th><th class="r">First seen</th></tr></thead><tbody></tbody></table></div>
+          <div class="panel"><h3>Focused app connections</h3><table id="conns"><thead><tr><th>Proto</th><th>Local port</th><th>Remote</th><th class="r">Seen</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="panel"><h3>Totals</h3><div id="nettotals" class="kv"></div></div>
+      </section>
+
+      <section id="tab-serial" class="tab"><pre id="serial" class="console"></pre></section>
+
+      <section id="tab-focus" class="tab">
+        <div class="panel">
+          <h3>App Focus</h3>
+          <p class="muted">Pick one app. Every other app's network is blocked, background apps are closed, and its connections and memory are recorded on their own. Turn it off to get a pcap with only that app's traffic. You can also press Focus on any app in the Apps screen.</p>
+          <div class="row">
+            <label for="pkg">App</label>
+            <input id="pkg" list="pkglist" placeholder="com.google.android.youtube" spellcheck="false" autocomplete="off">
+            <datalist id="pkglist"></datalist>
+            <button id="f-focus" class="primary">Focus</button>
+            <button id="f-off">Turn off</button>
+            <button id="f-dump">Dump app memory</button>
+          </div>
+          <div class="row">
+            <label for="apk">APK file</label>
+            <input id="apk" placeholder="C:\path\to\app.apk" spellcheck="false" autocomplete="off">
+            <button id="f-apk">Install and focus</button>
+          </div>
+          <div id="fmsg" class="muted"></div>
+        </div>
+        <div class="grid2">
+          <div class="panel"><h3>Focused app now</h3><div id="fnow" class="kv"></div><canvas id="fspark" width="520" height="70"></canvas></div>
+          <div class="panel"><h3>Steps</h3><div id="fsteps"></div></div>
+        </div>
+        <div class="panel">
+          <h3>Whole phone</h3>
+          <div class="row"><button id="v-dump">Dump all RAM + strings now</button><button id="v-ping">Ping</button><span class="muted">Writes the phone's whole memory to the data folder (about 3.4 GB). The phone pauses about 3 s.</span></div>
+        </div>
+      </section>
+
+      <section id="tab-files" class="tab">
+        <div class="grid2">
+          <div class="panel"><h3>Run folder</h3><div id="files"></div></div>
+          <div class="panel"><h3 id="ptitle">Preview</h3><pre id="preview" class="console small">Click a text file to preview it.</pre></div>
+        </div>
+      </section>
+
+      <section id="tab-events" class="tab"><pre id="events" class="console"></pre></section>
+    </main>
+  </section>
+
+  <section id="view-settings" class="view">
+    <div class="scroll">
+      <div class="narrow">
+        <h1>Settings</h1>
+        <div id="settings-mount"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="wizard" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+    <span class="brandplate"><img class="brandlogo" src="brand/logo-dark.png" alt="सर्वदृष्टि Sarvadrishti"></span>
+    <h1 id="wiz-title">Set up your phone</h1>
+    <p class="muted">Choose how much of this PC the phone may use and where its data goes. You can change all of this later in Settings.</p>
+    <div id="wizard-mount"></div>
+  </div>
+</div>
+
+<div id="settings-form">
+  <div id="pcline" class="muted"></div>
+  <h2>Profile</h2>
+  <div id="presets" class="presets"></div>
+  <div class="fields">
+    <label for="s-mem">Phone memory</label>
+    <select id="s-mem"><option value="1536">1.5 GB</option><option value="2048">2 GB</option><option value="2560">2.5 GB</option><option value="3072">3 GB (most)</option></select>
+    <label for="s-cpu">Phone CPUs</label>
+    <select id="s-cpu"></select>
+    <label for="s-gpu">Graphics</label>
+    <select id="s-gpu"><option value="host">Your graphics card (fastest)</option><option value="swiftshader">CPU only (works everywhere)</option><option value="angle">Direct3D</option></select>
+  </div>
+  <h2>Storage</h2>
+  <div class="fields">
+    <label for="s-data">Data folder</label>
+    <div><input id="s-data" spellcheck="false" autocomplete="off"><div id="drives" class="drives"></div><div id="datanote" class="warn"></div></div>
+    <label for="s-cap">Keep at most</label>
+    <select id="s-cap"><option value="2">2 GB of run history (recommended)</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option><option value="50">50 GB</option><option value="0">Never delete</option></select>
+    <label for="s-carve">Memory</label>
+    <label class="check"><input id="s-carve" type="checkbox"> Save the phone's memory strings every time it closes (about 450 MB each time)</label>
+    <label for="s-disks">Phone folder</label>
+    <div><input id="s-disks" spellcheck="false" autocomplete="off"><div id="disksnote" class="muted"></div></div>
+    <label for="s-windows">Apps</label>
+    <label class="check"><input id="s-windows" type="checkbox"> Open each app in its own window</label>
+    <label>APK files</label>
+    <div class="row"><button id="s-assoc">Open .apk files with Sarvadrishti</button><button id="s-unassoc">Undo</button></div>
+  </div>
+  <h2>Components</h2>
+  <p class="muted">Everything the phone needs, from official sources, checked against a pinned checksum. Nothing downloads until you press Install.</p>
+  <div id="components"></div>
+  <div id="c-msg" class="muted" role="status"></div>
+  <div class="row end"><span id="s-msg" class="muted" role="status"></span><button id="s-save" class="primary">Save</button></div>
+</div>
+
+<script src="app.js"></script>
+<script src="apps.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>

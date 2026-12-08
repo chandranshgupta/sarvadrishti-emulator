@@ -1,0 +1,10 @@
+[package]
+name = "xavd-loader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "x86 boot contract: GPS layout, boot_params (zero page), e820 map, identity page tables"
+
+[dependencies]
+xavd-img = { path = "../xavd-img" }

@@ -1,0 +1,59 @@
+/target
+# Extra Cargo build dirs (cargo --target-dir) — build output, never source
+/target-*/
+/scratch/target/
+**/*.rs.bk
+*.pdb
+
+# Local toolchain — downloaded, not source. Reproduce with toolchain/README.md.
+/toolchain/downloads/
+/toolchain/android-sdk/
+/toolchain/jadx/*.jar
+/toolchain/_ct_tmp/
+/toolchain/_ndk_tmp/
+/toolchain/_probe/target/
+
+# Tools installed locally (reproducible via their package managers)
+/tools/rust-anything/
+/tools/rea/node_modules/
+# project-preset:begin - managed by the installer; edit outside this block only
+# Agent tooling that is generated or per-machine, kept out of the public repository.
+.agent/
+.claude/skills/
+# Live per-machine agent action log (THR-50); delete this line to share it through git.
+ACTION_LOG.md
+# Local secrets: the gate expects these to be ignored (PRE-01).
+.env
+.env.*
+!.env.example
+# project-preset:end
+
+# Third-party files kept locally, never committed (licence: no redistribution)
+/local-assets/
+
+# Preset / AI-assistant working files: local only, not part of the project
+/.agents/
+/.agent/
+/.claude/
+/.githooks/
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/PROJECT_BRAIN.md
+/FLOW.md
+/DECISION.md
+/GLOSSARY.md
+/ACTION_LOG.md
+
+# Local experiments, probe toolchains, downloaded components, local APKs
+/scratch/
+/toolchain/
+/runtime/
+/samples/
+*.apk
+/docs/designs/review-report.md
+/tools/
+/docs/rea-rust-anything.md
+/docs/benchmark-checkpoint.json
+/docs/benchmark-raw-snapshot-*.csv
