@@ -8,6 +8,18 @@
 <title>Sarvadrishti — Open Android Emulator for Windows in Rust</title>
 <meta name="description" content="An open Android emulator for Windows, written in Rust on WHPX. Run each app in its own window, capture packets and DNS lookups, and dump RAM from outside Android.">
 <link rel="icon" type="image/png" href="brand/favicon.png">
+<link rel="canonical" href="https://chandranshgupta.github.io/sarvadrishti-emulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sarvadrishti">
+<meta property="og:title" content="Sarvadrishti: open Android emulator for Windows, in Rust">
+<meta property="og:description" content="x86 and ARM apps, one window per app, live traffic and memory inspection. Runs from 1 CPU and 2 GB. Free, Apache-2.0.">
+<meta property="og:url" content="https://chandranshgupta.github.io/sarvadrishti-emulator/">
+<meta property="og:image" content="https://chandranshgupta.github.io/sarvadrishti-emulator/screenshots/control-center-apps-light.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sarvadrishti: open Android emulator for Windows, in Rust">
+<meta name="twitter:description" content="x86 and ARM apps, one window per app, live traffic and memory inspection. Free, Apache-2.0.">
+<meta name="twitter:image" content="https://chandranshgupta.github.io/sarvadrishti-emulator/screenshots/control-center-apps-light.png">
+<meta name="theme-color" content="#0b1b3a">
 <style>
   :root {
     color-scheme: light;
@@ -332,6 +344,14 @@
 
   /* Sections */
   section.block { margin-top: 72px; }
+  .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .road-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--panel); }
+  .road-card h3 { margin: 10px 0 6px; font-size: 1rem; }
+  .road-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+  .tag.dev { color: var(--accent); } .tag.next { color: var(--warn); } .tag.later { color: var(--muted); }
+  .skip-link { position: absolute; left: -999px; top: 8px; background: #fff; color: #000; padding: 8px 12px; border-radius: 8px; z-index: 100; }
+  .skip-link:focus { left: 8px; }
   .sec-head { margin-bottom: 24px; max-width: 65ch; }
   .sec-head h2 {
     margin: 0 0 8px;
@@ -574,6 +594,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#top">Skip to content</a>
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="#top">
@@ -585,6 +606,7 @@
         <a href="#features">Features</a>
         <a href="#benchmarks">Benchmarks</a>
         <a href="#architecture">Architecture</a>
+        <a href="#roadmap">Roadmap</a>
         <a href="#quickstart">Quick Start</a>
         <a href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
@@ -910,6 +932,20 @@ Sarvadrishti.bat</code></pre>
             </ol>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="roadmap" class="block">
+      <div class="sec-head">
+        <h2>Roadmap</h2>
+        <p>An early preview. This is what works today and what is still being built, with no promises beyond that.</p>
+      </div>
+      <div class="road">
+        <article class="road-card"><span class="tag dev">In development</span><h3>Swappable Android ROMs</h3><p>Pick the Android version or ROM the phone runs. Today it runs Android 13 only, and the image is fixed in the code.</p></article>
+        <article class="road-card"><span class="tag next">Next</span><h3>Chrome fix</h3><p>A fix that makes Chrome work inside the phone is finished on a branch and waiting to be merged.</p></article>
+        <article class="road-card"><span class="tag next">Next</span><h3>Wider hardware testing</h3><p>Everything here was measured on one laptop. Tests on low-end and AMD machines are still to do.</p></article>
+        <article class="road-card"><span class="tag next">Next</span><h3>Release hygiene</h3><p>Strip build-machine paths from the released programs, add CI builds, and sign the executables.</p></article>
+        <article class="road-card"><span class="tag later">Later</span><h3>More recording</h3><p>Capture logcat in each run next to the packets and memory, and add a replayable timeline.</p></article>
       </div>
     </section>
 
