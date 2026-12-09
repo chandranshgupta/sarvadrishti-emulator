@@ -1,400 +1,678 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-type="software">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
 <title>Sarvadrishti — Open Android Emulator for Windows in Rust</title>
-<meta name="description" content="An open Android emulator for Windows, written in Rust on WHPX, that lets you see and change everything.">
+<meta name="description" content="An open Android emulator for Windows, written in Rust on WHPX. Run each app in its own window, capture packets and DNS lookups, and dump RAM from outside Android.">
 <link rel="icon" type="image/png" href="brand/favicon.png">
 <style>
   :root {
     color-scheme: light;
-    --bg: #eef1f6;
+    --bg: #f6f8fc;
+    --bg-glow-1: rgba(10, 98, 201, 0.09);
+    --bg-glow-2: rgba(2, 132, 199, 0.07);
     --panel: #ffffff;
-    --raised: #f5f7fb;
-    --line: #d5dce8;
-    --line-soft: #e4e9f1;
-    --text: #121a27;
-    --muted: #566377;
-    --faint: #8896ab;
+    --panel-glass: rgba(255, 255, 255, 0.86);
+    --raised: #eef2f8;
+    --line: #d4dde9;
+    --line-soft: #e6ecf4;
+    --text: #0f172a;
+    --muted: #475569;
     --accent: #0a62c9;
+    --accent-hover: #0852a8;
     --accent-ink: #ffffff;
-    --accent-soft: #e3eefb;
-    --ok: #12784a;
-    --ok-bg: #e5f5ec;
-    --warn: #a15c00;
-    --warn-bg: #fff2d9;
-    --shadow: 0 1px 0 rgba(15, 30, 55, .04), 0 8px 24px rgba(15, 30, 55, .07);
-    --radius: 8px;
-    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    --accent-soft: #e5effc;
+    --accent-glow: rgba(10, 98, 201, 0.28);
+    --warn: #8a4600;
+    --warn-bg: #fef3c7;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 12px 28px -10px rgba(15, 23, 42, 0.10);
+    --shadow-lg: 0 24px 56px -16px rgba(15, 23, 42, 0.16);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
+
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0b1017;
-    --panel: #0f161f;
-    --raised: #151e2a;
-    --line: #1f2c3d;
-    --line-soft: #172233;
-    --text: #e6edf8;
-    --muted: #93a4bf;
-    --faint: #5f7391;
+    --bg: #070b11;
+    --bg-glow-1: rgba(61, 155, 255, 0.15);
+    --bg-glow-2: rgba(56, 189, 248, 0.09);
+    --panel: #0d141f;
+    --panel-glass: rgba(13, 20, 31, 0.84);
+    --raised: #131c2b;
+    --line: #213045;
+    --line-soft: #172334;
+    --text: #eef2f9;
+    --muted: #9aa9be;
     --accent: #3d9bff;
+    --accent-hover: #60aeff;
     --accent-ink: #04111f;
-    --accent-soft: #10263d;
-    --ok: #3fd08a;
-    --ok-bg: #0f2a1e;
-    --warn: #ffb938;
-    --warn-bg: #2d2210;
-    --shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .4);
+    --accent-soft: #10263f;
+    --accent-glow: rgba(61, 155, 255, 0.30);
+    --warn: #fbbf24;
+    --warn-bg: #291f0b;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 28px 64px -16px rgba(0, 0, 0, 0.72);
   }
+
   * { box-sizing: border-box; }
-  html, body {
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
     margin: 0;
+    overflow-x: clip;
     background: var(--bg);
+    background-image:
+      radial-gradient(880px 440px at 14% -4%, var(--bg-glow-1), transparent 65%),
+      radial-gradient(760px 400px at 88% 0%, var(--bg-glow-2), transparent 60%);
+    background-repeat: no-repeat;
     color: var(--text);
-    font: 400 15px/1.6 var(--sans);
+    font: 400 16px/1.55 var(--sans);
     -webkit-font-smoothing: antialiased;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code, pre { font-family: var(--mono); }
-  pre {
-    margin: 10px 0 0;
-    padding: 14px 16px;
-    background: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow-x: auto;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  code {
-    background: var(--raised);
-    border: 1px solid var(--line-soft);
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-size: 0.9em;
-  }
-  pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 
+  /* Topbar */
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 20;
-    background: var(--panel);
+    z-index: 40;
+    background: var(--panel-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
-    box-shadow: 0 1px 0 var(--line-soft);
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
   }
   .topbar-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 10px 20px;
+    height: 62px;
     display: flex;
     align-items: center;
     gap: 16px;
   }
-  .brand { display: inline-flex; align-items: center; gap: 10px; }
-  .brand img { height: 32px; width: auto; display: block; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .brand img { height: 30px; width: auto; display: block; }
+  .ver-pill {
+    font: 500 12px/1 var(--mono);
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
   .spacer { flex: 1; }
-  .nav-links { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 500; }
-  .nav-links a { color: var(--muted); }
+  .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; }
+  .nav-links a { color: var(--muted); transition: color 0.15s ease; }
   .nav-links a:hover { color: var(--text); text-decoration: none; }
 
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* Buttons */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 38px;
-    padding: 0 16px;
-    border-radius: var(--radius);
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--text);
-    font: 500 14px/1 var(--sans);
+    font: 600 14.5px/1 var(--sans);
     cursor: pointer;
-    text-decoration: none;
-    transition: border-color .15s, background-color .15s, color .15s;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
   }
-  .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); text-decoration: none; }
-  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-  .btn.primary:hover { filter: brightness(1.06); color: var(--accent-ink); background: var(--accent); }
-  .icon-btn {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border-radius: var(--radius);
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+  .btn:active { transform: translateY(0); }
+  .btn.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    box-shadow: 0 8px 20px -6px var(--accent-glow);
+  }
+  .btn.primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-ink);
+  }
+
+  /* Hero: fits 1280x800 cleanly */
+  .hero {
+    padding: 40px 0 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 36px;
+    align-items: center;
+  }
+  .hero-copy { min-width: 0; }
+  .hero h1 {
+    margin: 0 0 16px;
+    font-size: clamp(2rem, 3.6vw, 2.85rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .hero p.lead {
+    margin: 0 0 24px;
+    max-width: 52ch;
+    color: var(--muted);
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .hero-meta {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .copy-pill {
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 6px;
     border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font: 500 12px/1 var(--mono);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .copy-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .exe-links {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font: 500 12.5px/1.4 var(--mono);
+  }
+
+  /* Showcase */
+  .showcase {
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .showcase-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
     background: var(--raised);
+    border-bottom: 1px solid var(--line);
+  }
+  .tab-btn {
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: 500 13px/1 var(--sans);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--panel); }
+  .tab-btn.on {
+    background: var(--panel);
+    color: var(--accent);
+    border-color: var(--line);
+    box-shadow: var(--shadow-sm);
+    font-weight: 600;
+  }
+  .stage-panel { display: none; }
+  .stage-panel.on { display: block; }
+  .stage-panel img { width: 100%; height: auto; display: block; }
+  .stage-dual {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px;
+    background: var(--raised);
+    justify-items: center;
+  }
+  .stage-dual img {
+    max-height: 360px;
+    width: auto;
+    max-width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Metrics */
+  .metrics {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .metric {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .metric .num {
+    font: 700 1.4rem/1.15 var(--mono);
     color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .metric .lbl {
+    margin-top: 8px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  /* Sections */
+  section.block { margin-top: 72px; }
+  .sec-head { margin-bottom: 24px; max-width: 65ch; }
+  .sec-head h2 {
+    margin: 0 0 8px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .sec-head p { margin: 0; color: var(--muted); }
+
+  /* Bento */
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .bcard {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .bcard:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+  .bcard.span2 { grid-column: span 2; }
+  .bcard-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: var(--accent-soft);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
+    margin-bottom: 12px;
   }
-  .icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-  .icon-btn svg { width: 17px; height: 17px; }
+  .bcard-ico img { width: 18px; height: 18px; }
+  .bcard h3 { margin: 0 0 8px; font-size: 16px; font-weight: 650; line-height: 1.25; }
+  .bcard p { margin: 0; font-size: 14.5px; color: var(--muted); max-width: 65ch; }
+  .tag {
+    display: inline-block;
+    margin-left: 8px;
+    font: 600 11.5px/1 var(--mono);
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    vertical-align: middle;
+  }
 
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 36px 20px 64px; }
-
-  .hero {
+  /* Quick start */
+  .qs-box {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: var(--shadow);
-    padding: 40px 36px;
-    text-align: center;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
   }
-  .hero-logo { max-width: 340px; width: 100%; height: auto; margin: 0 auto 14px; display: block; }
-  .hero h1 {
-    margin: 0 auto 12px;
-    max-width: 720px;
-    font-size: clamp(1.55rem, 3vw, 2.15rem);
-    line-height: 1.22;
-    letter-spacing: -0.02em;
-  }
-  .hero p.lead {
-    margin: 0 auto 22px;
-    max-width: 680px;
-    color: var(--muted);
-    font-size: 15.5px;
-  }
-  .pill-row {
+  .qs-head {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 24px;
-  }
-  .pill {
-    font-size: 12.5px;
-    font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
     background: var(--raised);
-    color: var(--muted);
+    border-bottom: 1px solid var(--line);
   }
-  .pill.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
-  .pill.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
-  .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-  .sha-note { margin-top: 12px; font-size: 12px; color: var(--faint); font-family: var(--mono); word-break: break-all; }
+  .qs-tabs { display: flex; gap: 8px; }
+  .qs-note { font-size: 13px; color: var(--muted); }
+  .qs-body { padding: 24px; }
+  .qs-panel { display: none; }
+  .qs-panel.on { display: block; }
+  .codeblock { position: relative; margin: 12px 0 16px; }
+  .codeblock pre {
+    margin: 0;
+    padding: 16px 88px 16px 16px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font: 500 12.5px/1 var(--sans);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  ol.steps { margin: 12px 0 0; padding-left: 20px; color: var(--muted); max-width: 65ch; }
+  ol.steps li { margin: 8px 0; }
+  ol.steps strong { color: var(--text); }
+  code {
+    background: var(--raised);
+    border: 1px solid var(--line-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  pre code { background: none; border: 0; padding: 0; }
 
-  section { margin-top: 42px; }
-  section h2 { font-size: 1.3rem; letter-spacing: -0.015em; margin: 0 0 14px; }
-  .muted { color: var(--muted); }
-
-  .grid-cards {
+  /* Two-column split */
+  .split-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
-  .card {
+  .panel {
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 16px 18px;
-    box-shadow: 0 1px 0 var(--line-soft);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
   }
-  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-weight: 600; }
-  .card-head img { width: 18px; height: 18px; flex: none; }
-  .card p { margin: 0; color: var(--muted); font-size: 13.8px; }
-
-  .shot-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 16px;
-  }
-  .shot {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
-    box-shadow: var(--shadow);
-  }
-  .shot img { width: 100%; height: auto; display: block; border-bottom: 1px solid var(--line-soft); }
-  .shot figcaption { padding: 10px 14px; font-size: 13px; color: var(--muted); }
-
-  .phone-shots {
-    margin-top: 16px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-  }
-  .phone-shots .shot img { max-height: 440px; object-fit: contain; background: var(--raised); }
-
-  .two-col {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 16px;
-  }
-  ul.clean { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
-  ul.clean li { margin: 6px 0; }
-  ul.clean strong { color: var(--text); }
+  .panel h3 { margin: 0 0 12px; font-size: 1.1rem; line-height: 1.25; }
+  .panel ul { margin: 0; padding-left: 18px; color: var(--muted); max-width: 65ch; }
+  .panel li { margin: 8px 0; }
+  .panel strong { color: var(--text); }
 
   footer {
-    margin-top: 56px;
-    padding-top: 20px;
+    margin-top: 72px;
+    padding: 24px 0 40px;
     border-top: 1px solid var(--line);
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
     justify-content: space-between;
-    font-size: 13px;
+    align-items: center;
+    font-size: 13.5px;
     color: var(--muted);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .bcard, .icon-btn, .tab-btn, .copy-pill, .copy-btn, .nav-links a { transition: none; }
+    .btn:hover, .bcard:hover { transform: none; }
+  }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding: 28px 0 36px; gap: 28px; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bento { grid-template-columns: 1fr; }
+    .bcard.span2 { grid-column: span 1; }
+    .split-2 { grid-template-columns: 1fr; }
+  }
   @media (max-width: 640px) {
     .nav-links { display: none; }
-    .hero { padding: 28px 18px; }
+    .metrics { grid-template-columns: 1fr; }
+    .stage-dual { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-inner">
+    <div class="container topbar-inner">
       <a class="brand" href="#top">
         <img class="brandlogo" src="brand/logo-color.png" alt="Sarvadrishti">
       </a>
+      <span class="ver-pill">v0.1.0-preview.1</span>
       <span class="spacer"></span>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#features">Highlights</a>
-        <a href="#screenshots">Screenshots</a>
+        <a href="#features">Features</a>
         <a href="#quickstart">Quick Start</a>
-        <a href="#analysis">Malware Analysis</a>
+        <a href="#forensics">Analysis</a>
         <a href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <button id="themebtn" class="icon-btn" type="button" title="Switch light or dark theme" aria-label="Switch light or dark theme"></button>
     </div>
   </header>
 
-  <main id="top" class="wrap">
+  <main id="top" class="container">
     <section class="hero">
-      <img class="hero-logo brandlogo" src="brand/logo-color.png" alt="सर्वदृष्टि Sarvadrishti">
-      <h1>An open Android emulator for Windows, written in Rust, that lets you see and change everything.</h1>
-      <p class="lead">Runs from 1 CPU and 2 GB of memory on Windows Hypervisor Platform (WHPX), with each app in its own window, live packet capture, DNS logs, and on-demand RAM dumps.</p>
-      <div class="pill-row">
-        <span class="pill ok">Early preview · Windows 10/11 x86_64</span>
-        <span class="pill">Android 13 today</span>
-        <span class="pill">x86_64 + optional ARM64</span>
-        <span class="pill warn">Swappable ROMs in development</span>
-        <span class="pill">Apache-2.0</span>
+      <div class="hero-copy">
+        <h1>Android on Windows, open down to the hypervisor.</h1>
+        <p class="lead">Built in Rust on WHPX. Run each Android app in its own Windows window, capture packets and DNS lookups, and dump RAM from outside the guest.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-v0.1.0-preview.1-windows-x86_64.zip">Download for Windows</a>
+          <a class="btn" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/tag/v0.1.0-preview.1" target="_blank" rel="noopener">Release &amp; EXEs</a>
+        </div>
+        <div class="hero-meta">
+          <span>Windows 10/11 x86_64, Apache-2.0</span>
+          <button class="copy-pill" type="button" data-copy="107e5ff22d0a11ce69f20015b98197c818159bd4f3231faf1743e720abdd5507">Copy SHA-256</button>
+        </div>
+        <div class="exe-links">
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-control-center.exe">sarvadrishti-control-center.exe</a>
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti.exe">sarvadrishti.exe</a>
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-open.exe">sarvadrishti-open.exe</a>
+        </div>
       </div>
-      <div class="cta-row">
-        <a class="btn primary" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-v0.1.0-preview.1-windows-x86_64.zip">Download Windows Preview (v0.1.0-preview.1)</a>
-        <a class="btn" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/tag/v0.1.0-preview.1" target="_blank" rel="noopener">Release Notes</a>
-        <a class="btn" href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">Source on GitHub</a>
-      </div>
-      <div class="sha-note">SHA-256: 107e5ff22d0a11ce69f20015b98197c818159bd4f3231faf1743e720abdd5507</div>
-    </section>
 
-    <section id="features">
-      <h2>Highlights</h2>
-      <div class="grid-cards">
-        <article class="card">
-          <div class="card-head"><img src="icons/layers.svg" alt=""><span>Its own engine, in Rust</span></div>
-          <p>A virtual machine on Windows' built-in hypervisor (WHPX), with no third-party crates in the engine.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/memory-stick.svg" alt=""><span>Light by default</span></div>
-          <p>Starts with 1 CPU and 2 GB of phone memory; booted 10 of 10 times limited to a single core.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/gauge.svg" alt=""><span>Quick apps</span></div>
-          <p>Opened Settings in ~1.0 s vs 4.6 s on Google's emulator in our single-core benchmark run.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/arrow-down-up.svg" alt=""><span>x86_64 and ARM64</span></div>
-          <p>Runs x86_64 apps natively and 64-bit ARM apps through an optional translation layer.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/layout-grid.svg" alt=""><span>Apps like Windows apps</span></div>
-          <p>One window per app, desktop shortcuts with the app's own icon, and drag-and-drop APK install.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/scan-line.svg" alt=""><span>App Focus</span></div>
-          <p>Isolate one app: block every other app's network and capture its own pcap, stats, and memory dump.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/search.svg" alt=""><span>See everything</span></div>
-          <p>Full packet capture, DNS lookups, serial log, CPU/disk counters, and RAM dumps with every string.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/wrench.svg" alt=""><span>Change everything</span></div>
-          <p><code>adb root</code>, writable <code>/system</code> that survives restarts, editable build properties, open source.</p>
-        </article>
-        <article class="card">
-          <div class="card-head"><img src="icons/lock.svg" alt=""><span>Private &amp; self-contained</span></div>
-          <p>No account, no emulator telemetry, offline sinkhole mode, and pinned checksummed component downloads.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="screenshots">
-      <h2>Screenshots</h2>
-      <div class="shot-grid">
-        <figure class="shot">
-          <img id="apps-shot" src="screenshots/control-center-apps-light.png" alt="Control Center Apps view">
-          <figcaption>Control Center: installed apps, APK drag-and-drop, one-click Focus &amp; shortcuts (switches with theme).</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="screenshots/control-center-monitor.png" alt="Control Center live monitor">
-          <figcaption>Live monitoring: CPU, VM exits, memory, disk, DNS lookups, and App Focus telemetry.</figcaption>
-        </figure>
-      </div>
-      <div class="phone-shots">
-        <figure class="shot">
-          <img src="screenshots/app-clock.png" alt="Clock in its own window">
-          <figcaption>Clock running in its own Windows window.</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="screenshots/app-settings.png" alt="Settings in its own window">
-          <figcaption>Android Settings in its own window.</figcaption>
-        </figure>
-        <figure class="shot">
+      <div class="showcase" aria-label="Control Center preview">
+        <div class="showcase-bar" role="tablist">
+          <button class="tab-btn on" type="button" data-stage="apps">Apps</button>
+          <button class="tab-btn" type="button" data-stage="monitor">Live Monitor</button>
+          <button class="tab-btn" type="button" data-stage="windows">App Windows</button>
+          <button class="tab-btn" type="button" data-stage="components">Components</button>
+        </div>
+        <div class="stage-panel on" id="stage-apps">
+          <img id="apps-shot" src="screenshots/control-center-apps-light.png" alt="Sarvadrishti Control Center Apps screen">
+        </div>
+        <div class="stage-panel" id="stage-monitor">
+          <img src="screenshots/control-center-monitor.png" alt="Sarvadrishti Control Center Live Monitor">
+        </div>
+        <div class="stage-panel" id="stage-windows">
+          <div class="stage-dual">
+            <img src="screenshots/app-clock.png" alt="Clock in its own window">
+            <img src="screenshots/app-settings.png" alt="Settings in its own window">
+          </div>
+        </div>
+        <div class="stage-panel" id="stage-components">
           <img src="screenshots/control-center-components.png" alt="Component setup screen">
-          <figcaption>Component setup: every download with source, size, licence, and test status.</figcaption>
-        </figure>
+        </div>
       </div>
     </section>
 
-    <section id="quickstart" class="two-col">
-      <div class="card">
-        <h2>Quick start (Pre-release binary)</h2>
-        <p class="muted">Requires Windows 10/11 (64-bit) with BIOS virtualization and Windows Hypervisor Platform enabled:</p>
-        <pre><code>dism /online /enable-feature /featurename:HypervisorPlatform /all</code></pre>
-        <ul class="clean">
-          <li>Download and extract <code>sarvadrishti-v0.1.0-preview.1-windows-x86_64.zip</code>.</li>
-          <li>Run <code>sarvadrishti-control-center.exe</code>.</li>
-          <li>Open <strong>Settings → Components</strong> to install the pinned Android 13 image (or reuse an existing Android SDK image).</li>
-        </ul>
+    <div class="metrics" aria-label="Key specifications and benchmarks">
+      <div class="metric">
+        <div class="num">1 CPU, 2 GB</div>
+        <div class="lbl">Minimum footprint (10/10 single-core boots)</div>
       </div>
-      <div class="card">
-        <h2>Quick start (From source)</h2>
-        <p class="muted">Clone the repository and run the self-healing launcher:</p>
-        <pre><code>git clone https://github.com/chandranshgupta/sarvadrishti-emulator.git
+      <div class="metric">
+        <div class="num">1.0 s</div>
+        <div class="lbl">Settings launch on 1 core (vs 4.6 s on Google's emulator)</div>
+      </div>
+      <div class="metric">
+        <div class="num">x86_64 + ARM64</div>
+        <div class="lbl">Native x86_64 plus optional 64-bit ARM translator</div>
+      </div>
+      <div class="metric">
+        <div class="num">0 telemetry</div>
+        <div class="lbl">No account, no phone-home, offline sinkhole mode</div>
+      </div>
+    </div>
+
+    <section id="features" class="block">
+      <div class="sec-head">
+        <h2>Engineered from the hypervisor up</h2>
+        <p>Built in Rust on Windows Hypervisor Platform for both everyday Android apps and deep malware inspection.</p>
+      </div>
+      <div class="bento">
+        <article class="bcard span2">
+          <div class="bcard-ico"><img src="icons/layers.svg" alt=""></div>
+          <h3>Own virtual machine engine in Rust</h3>
+          <p>Direct WHPX vCPU execution, ACPI/bootconfig loader, virtio-blk, virtio-net, virtio-gpu, virtio-input, and GPU-accelerated guest rendering — with zero third-party crates in the core VM engine.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/layout-grid.svg" alt=""></div>
+          <h3>Apps like Windows apps</h3>
+          <p>One window per app, desktop shortcuts with the app's real icon, and drag-and-drop APK install directly onto the Control Center.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/scan-line.svg" alt=""></div>
+          <h3>App Focus</h3>
+          <p>Isolate one app: block every other app's network and capture its own pcap, live counters, and virtual-address memory dump.</p>
+        </article>
+        <article class="bcard span2">
+          <div class="bcard-ico"><img src="icons/search.svg" alt=""></div>
+          <h3>Observe from outside the guest</h3>
+          <p>Packet capture, DNS lookups, serial logs, per-second counters, and on-demand RAM dumps with ASCII and UTF-16 strings are recorded by the host so samples inside Android cannot disable them.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/wrench.svg" alt=""></div>
+          <h3>Writable <code>/system</code> &amp; <code>adb root</code></h3>
+          <p>Modify build properties and system files persistently across restarts, or inspect and rebuild the open-source emulator itself.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/refresh-cw.svg" alt=""></div>
+          <h3>Swappable ROMs <span class="tag">in development</span></h3>
+          <p>Runs Android 13 today and reuses an existing Android SDK image if present. Multi-version ROM switching is in development.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/lock.svg" alt=""></div>
+          <h3>Private and checksummed</h3>
+          <p>Components download from official sources only when you press Install, verified against pinned SHA-256 hashes on the drive you choose.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="quickstart" class="block">
+      <div class="sec-head">
+        <h2>Quick start on Windows</h2>
+        <p>Requires Windows 10 or 11 (64-bit) with virtualization enabled in BIOS and Windows Hypervisor Platform enabled.</p>
+      </div>
+      <div class="qs-box">
+        <div class="qs-head">
+          <div class="qs-tabs" role="tablist">
+            <button class="tab-btn on" type="button" data-qs="bin">Pre-release Binary</button>
+            <button class="tab-btn" type="button" data-qs="src">Build from Source</button>
+          </div>
+          <span class="qs-note">Run once in Admin PowerShell, then reboot</span>
+        </div>
+        <div class="qs-body">
+          <div class="codeblock">
+            <pre><code>dism /online /enable-feature /featurename:HypervisorPlatform /all</code></pre>
+            <button class="copy-btn" type="button" data-copy="dism /online /enable-feature /featurename:HypervisorPlatform /all">Copy</button>
+          </div>
+
+          <div class="qs-panel on" id="qs-bin">
+            <ol class="steps">
+              <li>Download <strong>sarvadrishti-v0.1.0-preview.1-windows-x86_64.zip</strong> and extract it to a folder such as <code>F:\Sarvadrishti</code>.</li>
+              <li>Open <code>sarvadrishti-control-center.exe</code>.</li>
+              <li>Under <strong>Settings, Components</strong>, install the pinned Android 13 image and tools (or let it detect an existing Android SDK image).</li>
+              <li>Press <strong>Start phone</strong>, or drop an <code>.apk</code> file onto the window.</li>
+            </ol>
+          </div>
+
+          <div class="qs-panel" id="qs-src">
+            <div class="codeblock">
+              <pre><code>git clone https://github.com/chandranshgupta/sarvadrishti-emulator.git
 cd sarvadrishti-emulator
 Sarvadrishti.bat</code></pre>
-        <ul class="clean">
-          <li><code>Sarvadrishti.bat setup</code> — install or repair components</li>
-          <li><code>Sarvadrishti.bat phone</code> / <code>stop</code> — start or stop the phone</li>
-          <li><code>Sarvadrishti.bat doctor</code> — read-only environment check</li>
-        </ul>
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/chandranshgupta/sarvadrishti-emulator.git&#10;cd sarvadrishti-emulator&#10;Sarvadrishti.bat">Copy</button>
+            </div>
+            <ol class="steps">
+              <li><code>Sarvadrishti.bat</code> checks your PC, installs or builds missing tools (asking first), and opens the Control Center.</li>
+              <li>Other commands: <code>Sarvadrishti.bat setup</code>, <code>Sarvadrishti.bat doctor</code>, <code>Sarvadrishti.bat phone</code>, and <code>Sarvadrishti.bat stop</code>.</li>
+            </ol>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="analysis" class="card">
-      <h2>Built for everyday users &amp; malware analysts</h2>
-      <ul class="clean">
-        <li><strong>Observe from outside:</strong> packet capture, DNS lookups, serial logs, and RAM dumps happen in the emulator host — samples cannot turn them off from inside Android.</li>
-        <li><strong>Isolate one sample:</strong> App Focus blocks every other app's network and produces a dedicated pcap and per-app memory dump with virtual addresses. <code>--net sinkhole</code> runs completely offline.</li>
-        <li><strong>Writable system:</strong> <code>adb root</code> and persistent <code>/system</code> edits let you modify build properties for anti-evasion research.</li>
-      </ul>
+    <section id="forensics" class="block split-2">
+      <div class="panel">
+        <h3>For everyday Android users</h3>
+        <ul>
+          <li><strong>Windows integration:</strong> open Android apps from desktop shortcuts, each in its own resizable window.</li>
+          <li><strong>Drag-and-drop APKs:</strong> drop an <code>.apk</code> onto the Control Center or associate <code>.apk</code> files in Settings.</li>
+          <li><strong>Resource presets:</strong> pick Low (1 CPU, 2 GB), Balanced, or Max depending on your PC.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>For malware and security analysts</h3>
+        <ul>
+          <li><strong>Host-side visibility:</strong> pcaps, DNS lookups, serial output, and full RAM dumps stay outside Android's reach.</li>
+          <li><strong>Per-app isolation:</strong> App Focus plus <code>--net sinkhole</code> for offline detonation and clean per-app pcaps.</li>
+          <li><strong>Anti-evasion control:</strong> <code>adb root</code>, persistent <code>/system/build.prop</code> edits, and full Rust VM source.</li>
+        </ul>
+      </div>
     </section>
 
     <footer>
-      <span>Sarvadrishti · Apache-2.0 Licence · Crediting Chandransh Gupta</span>
+      <span><strong>Sarvadrishti</strong> (Apache-2.0) — Crediting Chandransh Gupta</span>
       <span><a href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">github.com/chandranshgupta/sarvadrishti-emulator</a></span>
     </footer>
   </main>
@@ -425,6 +703,31 @@ Sarvadrishti.bat</code></pre>
   btn.addEventListener('click', () => {
     theme = theme === 'light' ? 'dark' : 'light';
     applyTheme(theme);
+  });
+
+  document.querySelectorAll('[data-stage]').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-stage]').forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.stage-panel').forEach((p) => p.classList.toggle('on', p.id === 'stage-' + b.dataset.stage));
+    });
+  });
+
+  document.querySelectorAll('[data-qs]').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-qs]').forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.qs-panel').forEach((p) => p.classList.toggle('on', p.id === 'qs-' + b.dataset.qs));
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const orig = b.textContent;
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy);
+        b.textContent = 'Copied!';
+        setTimeout(() => { b.textContent = orig; }, 1600);
+      } catch {}
+    });
   });
 })();
 </script>
