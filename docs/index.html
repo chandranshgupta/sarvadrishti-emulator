@@ -344,6 +344,25 @@
 
   /* Sections */
   section.block { margin-top: 72px; }
+  .bars { margin: 0 0 28px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+  .bars figcaption { font-weight: 600; margin-bottom: 6px; }
+  .bars-key { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; margin-bottom: 16px; flex-wrap: wrap; }
+  .bars-key span { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .k-s { background: var(--accent); } .k-a { background: var(--muted); opacity: .55; margin-left: 12px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+  .bar-name { grid-row: span 2; font-size: .9rem; color: var(--muted); }
+  .bar-track { display: flex; align-items: center; gap: 10px; min-height: 22px; }
+  .bar-track b { font-family: var(--mono); font-size: .82rem; font-weight: 600; }
+  .bar { display: block; height: 14px; border-radius: 4px; width: calc(var(--w) * .8); transform-origin: left; }
+  .bar.s { background: var(--accent); } .bar.a { background: var(--muted); opacity: .55; }
+  @media (prefers-reduced-motion: no-preference) {
+    .bars:not(.in) .bar { transform: scaleX(0); }
+    .bars .bar { transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+  }
+  @media (max-width: 560px) { .bar-row { grid-template-columns: 1fr; } .bar-name { grid-row: auto; } }
+  .showcase { position: relative; }
+  .bento .bcard:nth-child(n+4) { padding: 14px 16px; }
+  .bento .bcard:nth-child(n+4) p { font-size: .9rem; }
   .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
   .road-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--panel); }
   .road-card h3 { margin: 10px 0 6px; font-size: 1rem; }
@@ -794,6 +813,25 @@
         <h2>2–4× faster app launch than Google's emulator</h2>
         <p>CPU-matched benchmark on the same Android 13 image, guest CPUs, and host cores (median of 3 runs, software rendering).</p>
       </div>
+      <figure class="bars" aria-label="Time to open Settings, Sarvadrishti against Google's emulator">
+        <figcaption>Time to open Settings (shorter is better)</figcaption>
+        <div class="bars-key"><span class="k-s"></span>Sarvadrishti <span class="k-a"></span>Google's emulator</div>
+        <div class="bar-row"><span class="bar-name">2 vCPU on 2 cores</span>
+          <div class="bar-track"><i class="bar s" style="--w:27.4%"></i><b>1.96 s</b></div>
+          <div class="bar-track"><i class="bar a" style="--w:100.0%"></i><b>7.15 s</b></div></div>
+        <div class="bar-row"><span class="bar-name">2 on 4</span>
+          <div class="bar-track"><i class="bar s" style="--w:23.6%"></i><b>1.69 s</b></div>
+          <div class="bar-track"><i class="bar a" style="--w:73.6%"></i><b>5.26 s</b></div></div>
+        <div class="bar-row"><span class="bar-name">2 on 6</span>
+          <div class="bar-track"><i class="bar s" style="--w:22.2%"></i><b>1.59 s</b></div>
+          <div class="bar-track"><i class="bar a" style="--w:81.5%"></i><b>5.83 s</b></div></div>
+        <div class="bar-row"><span class="bar-name">4 on 4</span>
+          <div class="bar-track"><i class="bar s" style="--w:16.9%"></i><b>1.21 s</b></div>
+          <div class="bar-track"><i class="bar a" style="--w:46.6%"></i><b>3.33 s</b></div></div>
+        <div class="bar-row"><span class="bar-name">4 on 6</span>
+          <div class="bar-track"><i class="bar s" style="--w:15.1%"></i><b>1.08 s</b></div>
+          <div class="bar-track"><i class="bar a" style="--w:34.7%"></i><b>2.48 s</b></div></div>
+      </figure>
       <div class="table-wrap">
         <table class="bench">
           <thead>
@@ -1038,6 +1076,11 @@ Sarvadrishti.bat</code></pre>
     });
   });
 })();
+</script>
+<script>
+(() => { const b = document.querySelector('.bars'); if (!b) return;
+  if (!('IntersectionObserver' in window)) { b.classList.add('in'); return; }
+  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { b.classList.add('in'); o.disconnect(); } }, { threshold: .3 }).observe(b); })();
 </script>
 </body>
 </html>
