@@ -593,7 +593,7 @@
           <img id="apps-shot" src="screenshots/control-center-apps-light.png" alt="Sarvadrishti Control Center Apps screen">
         </div>
         <div class="stage-panel" id="stage-monitor">
-          <img src="screenshots/control-center-monitor.png" alt="Sarvadrishti Control Center Live Monitor">
+          <img id="monitor-shot" src="screenshots/control-center-monitor-light.png" alt="Sarvadrishti Control Center Live Monitor">
         </div>
         <div class="stage-panel" id="stage-windows">
           <div class="stage-dual">
@@ -602,7 +602,7 @@
           </div>
         </div>
         <div class="stage-panel" id="stage-components">
-          <img src="screenshots/control-center-components.png" alt="Component setup screen">
+          <img id="components-shot" src="screenshots/control-center-components-light.png" alt="Component setup screen">
         </div>
       </div>
     </section>
@@ -753,16 +753,18 @@ Sarvadrishti.bat</code></pre>
   const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
   const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
   const btn = document.getElementById('themebtn');
-  const shot = document.getElementById('apps-shot');
+  const appsShot = document.getElementById('apps-shot');
+  const monitorShot = document.getElementById('monitor-shot');
+  const componentsShot = document.getElementById('components-shot');
 
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
     document.querySelectorAll('.brandlogo').forEach((img) => {
       img.src = t === 'dark' ? 'brand/logo-dark.png' : 'brand/logo-color.png';
     });
-    if (shot) {
-      shot.src = t === 'dark' ? 'screenshots/control-center-apps.png' : 'screenshots/control-center-apps-light.png';
-    }
+    if (appsShot) appsShot.src = t === 'dark' ? 'screenshots/control-center-apps.png' : 'screenshots/control-center-apps-light.png';
+    if (monitorShot) monitorShot.src = t === 'dark' ? 'screenshots/control-center-monitor.png' : 'screenshots/control-center-monitor-light.png';
+    if (componentsShot) componentsShot.src = t === 'dark' ? 'screenshots/control-center-components.png' : 'screenshots/control-center-components-light.png';
     btn.innerHTML = t === 'dark' ? SUN : MOON;
     try { localStorage.setItem('sarvadrishti.site.theme', t); } catch {}
   }
