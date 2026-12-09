@@ -470,6 +470,70 @@
   .panel li { margin: 8px 0; }
   .panel strong { color: var(--text); }
 
+  /* Benchmark table & architecture grid */
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    overflow-x: auto;
+  }
+  table.bench {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+  }
+  table.bench th, table.bench td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    white-space: nowrap;
+  }
+  table.bench th {
+    background: var(--raised);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  table.bench tr:last-child td { border-bottom: 0; }
+  table.bench td.num { font-family: var(--mono); }
+  table.bench td.win { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .bench-foot {
+    padding: 12px 16px;
+    background: var(--raised);
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .crate {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .crate:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .crate code {
+    display: inline-block;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: transparent;
+    margin-bottom: 8px;
+  }
+  .crate p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
   footer {
     margin-top: 72px;
     padding: 24px 0 40px;
@@ -498,11 +562,13 @@
     .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bento { grid-template-columns: 1fr; }
     .bcard.span2 { grid-column: span 1; }
+    .arch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .split-2 { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
     .nav-links { display: none; }
     .metrics { grid-template-columns: 1fr; }
+    .arch-grid { grid-template-columns: 1fr; }
     .stage-dual { grid-template-columns: 1fr; }
   }
 </style>
@@ -517,8 +583,9 @@
       <span class="spacer"></span>
       <nav class="nav-links" aria-label="Primary">
         <a href="#features">Features</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#architecture">Architecture</a>
         <a href="#quickstart">Quick Start</a>
-        <a href="#forensics">Analysis</a>
         <a href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
           GitHub
@@ -666,6 +733,108 @@
           <div class="bcard-ico"><img src="icons/lock.svg" alt=""></div>
           <h3>Private and checksummed</h3>
           <p>Components download from official sources only when you press Install, verified against pinned SHA-256 hashes on the drive you choose.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="block">
+      <div class="sec-head">
+        <h2>2–4× faster app launch than Google's emulator</h2>
+        <p>CPU-matched benchmark on the same Android 13 image, guest CPUs, and host cores (median of 3 runs, software rendering).</p>
+      </div>
+      <div class="table-wrap">
+        <table class="bench">
+          <thead>
+            <tr>
+              <th>Guest vCPUs / Host cores</th>
+              <th>Boot (Sarvadrishti)</th>
+              <th>Boot (AVD)</th>
+              <th>Open Settings (Sarvadrishti)</th>
+              <th>Open Settings (AVD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">2 / 2</td>
+              <td class="win">73.8 s</td>
+              <td class="num">78.3 s</td>
+              <td class="win">1.96 s</td>
+              <td class="num">7.15 s</td>
+            </tr>
+            <tr>
+              <td class="num">2 / 4</td>
+              <td class="num">66.0 s</td>
+              <td class="num">64.4 s</td>
+              <td class="win">1.69 s</td>
+              <td class="num">5.26 s</td>
+            </tr>
+            <tr>
+              <td class="num">2 / 6</td>
+              <td class="win">54.7 s</td>
+              <td class="num">79.4 s</td>
+              <td class="win">1.59 s</td>
+              <td class="num">5.83 s</td>
+            </tr>
+            <tr>
+              <td class="num">4 / 4</td>
+              <td class="win">65.4 s</td>
+              <td class="num">65.8 s</td>
+              <td class="win">1.21 s</td>
+              <td class="num">3.33 s</td>
+            </tr>
+            <tr>
+              <td class="num">4 / 6</td>
+              <td class="num">62.9 s</td>
+              <td class="num">46.8 s</td>
+              <td class="win">1.08 s</td>
+              <td class="num">2.48 s</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="bench-foot">
+          <span>With GPU rendering enabled, boot on the same i5-11400H laptop took 34–65 s.</span>
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/blob/main/docs/benchmark-report.md" target="_blank" rel="noopener">Full 72-row benchmark report</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="block">
+      <div class="sec-head">
+        <h2>7 Rust crates, zero third-party VM bloat</h2>
+        <p>Every hypervisor binding, virtio device, boot loader, image parser, and trace channel is open source and built in-house.</p>
+      </div>
+      <div class="arch-grid">
+        <article class="crate">
+          <code>sarvadrishti-hv</code>
+          <p>Direct Windows Hypervisor Platform (WHPX) binding loaded at runtime.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-loader</code>
+          <p>Linux bzImage boot protocol, bootconfig, and ACPI table builder.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-dev</code>
+          <p>Timers, PIC/IO-APIC/HPET interrupt controllers, and goldfish devices.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-virtio</code>
+          <p>Virtio block, network + NAT + pcap, GPU (gfxstream), input, and vsock.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-img</code>
+          <p>GPT, liblp super, LZ4 ramdisk, cpio, qcow2, and AVD config parsers.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-trace</code>
+          <p>Per-run recorder, JSONL event stream, live socket channel, and settings.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-cli</code>
+          <p>Boot orchestrator, app launcher, App Focus firewall, and setup manager.</p>
+        </article>
+        <article class="crate">
+          <code>control-center</code>
+          <p>Tauri v2 desktop app with Apps, Live Monitor, and pinned setup.</p>
         </article>
       </div>
     </section>
