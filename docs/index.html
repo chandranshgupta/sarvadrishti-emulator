@@ -695,44 +695,74 @@
 
     <section id="features" class="block">
       <div class="sec-head">
-        <h2>Engineered from the hypervisor up</h2>
-        <p>Built in Rust on Windows Hypervisor Platform for both everyday Android apps and deep malware inspection.</p>
+        <h2>Everything included, open source</h2>
+        <p>Android emulator for Windows in Rust: x86_64 and ARM64 apps, one window per app, live traffic and memory inspection, App Focus for malware analysis, and a writable system.</p>
       </div>
       <div class="bento">
         <article class="bcard span2">
           <div class="bcard-ico"><img src="icons/layers.svg" alt=""></div>
-          <h3>Own virtual machine engine in Rust</h3>
-          <p>Direct WHPX vCPU execution, ACPI/bootconfig loader, virtio-blk, virtio-net, virtio-gpu, virtio-input, and GPU-accelerated guest rendering — with zero third-party crates in the core VM engine.</p>
+          <h3>Its own engine, in Rust</h3>
+          <p>A virtual machine on Windows' built-in hypervisor (WHPX), with no third-party crates in the engine.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/memory-stick.svg" alt=""></div>
+          <h3>Light</h3>
+          <p>Starts with 1 CPU and 2 GB of phone memory; booted 10 of 10 times on a single core.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/gauge.svg" alt=""></div>
+          <h3>Quick apps</h3>
+          <p>Opened Settings 2–4× faster than Google's emulator <a href="#benchmarks">in our benchmarks</a>.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/arrow-down-up.svg" alt=""></div>
+          <h3>x86 and ARM</h3>
+          <p>x86_64 apps natively; 64-bit ARM apps through an optional translator.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/refresh-cw.svg" alt=""></div>
+          <h3>Swappable Android ROMs <span class="tag">in development</span></h3>
+          <p>Choose the Android version or ROM the phone runs. Today it runs Android 13.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/layout-grid.svg" alt=""></div>
           <h3>Apps like Windows apps</h3>
-          <p>One window per app, desktop shortcuts with the app's real icon, and drag-and-drop APK install directly onto the Control Center.</p>
+          <p>One window per app, desktop shortcuts with the app's own icon, drag in an APK.</p>
+        </article>
+        <article class="bcard span2">
+          <div class="bcard-ico"><img src="icons/search.svg" alt=""></div>
+          <h3>See everything</h3>
+          <p>Full packet capture, DNS, RAM dumps with every string, CPU and disk graphs, all live — recorded by the host outside Android.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/scan-line.svg" alt=""></div>
           <h3>App Focus</h3>
-          <p>Isolate one app: block every other app's network and capture its own pcap, live counters, and virtual-address memory dump.</p>
-        </article>
-        <article class="bcard span2">
-          <div class="bcard-ico"><img src="icons/search.svg" alt=""></div>
-          <h3>Observe from outside the guest</h3>
-          <p>Packet capture, DNS lookups, serial logs, per-second counters, and on-demand RAM dumps with ASCII and UTF-16 strings are recorded by the host so samples inside Android cannot disable them.</p>
+          <p>One app only: block everyone else, get its pcap, its memory and its stats.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/wrench.svg" alt=""></div>
-          <h3>Writable <code>/system</code> &amp; <code>adb root</code></h3>
-          <p>Modify build properties and system files persistently across restarts, or inspect and rebuild the open-source emulator itself.</p>
+          <h3>Change everything</h3>
+          <p><code>adb root</code>, writable <code>/system</code>, editable build properties, all source open.</p>
         </article>
         <article class="bcard">
-          <div class="bcard-ico"><img src="icons/refresh-cw.svg" alt=""></div>
-          <h3>Swappable ROMs <span class="tag">in development</span></h3>
-          <p>Runs Android 13 today and reuses an existing Android SDK image if present. Multi-version ROM switching is in development.</p>
+          <div class="bcard-ico"><img src="icons/download.svg" alt=""></div>
+          <h3>One-click setup</h3>
+          <p><code>Sarvadrishti.bat</code> checks, repairs and installs; every download is pinned and checksummed.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/activity.svg" alt=""></div>
+          <h3>Your graphics card</h3>
+          <p>The phone's screen is drawn on your GPU via gfxstream.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/lock.svg" alt=""></div>
-          <h3>Private and checksummed</h3>
-          <p>Components download from official sources only when you press Install, verified against pinned SHA-256 hashes on the drive you choose.</p>
+          <h3>Private</h3>
+          <p>No account; the emulator itself sends no telemetry; offline mode for unknown apps; your data stays on the drive you pick.</p>
+        </article>
+        <article class="bcard">
+          <div class="bcard-ico"><img src="icons/badge-check.svg" alt=""></div>
+          <h3>Free</h3>
+          <p>Apache-2.0, commercial use allowed — <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/#licence" target="_blank" rel="noopener">just give credit</a>.</p>
         </article>
       </div>
     </section>
