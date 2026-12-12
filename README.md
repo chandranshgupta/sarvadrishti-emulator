@@ -223,6 +223,19 @@ These results come from one laptop (i5-11400H, 12 threads, 16 GB of RAM). Window
 | 768 MB | The phone starts. There are 15 errors. You cannot use the phone. |
 | 512 MB | The phone did not finish the start in 5 minutes. |
 
+**Run next to WSL2 and Docker**
+
+| Case | Boot done | Launcher ready | Settings open time | "Not responding" errors |
+|---|---|---|---|---|
+| The phone runs alone | 54.1 s | 64.5 s | 7.7 s | 4 |
+| WSL2 runs next to the phone and is idle | 49.6 s | 58.6 s | 8.6 s | 0 |
+| WSL2 runs next to the phone with 4 busy jobs | 39.5 s | 46.9 s | 10.5 s | 0 |
+| Docker (Kiri) runs next to the phone and is idle | 40.8 s | 50.4 s | 7.2 s | 0 |
+| Docker (Kiri) runs a container with 4 busy jobs next to the phone | 65.3 s | 111.4 s | 50.5 s | 1 (before the test actions) |
+| The phone runs alone (second control) | 49.7 s | 63.9 s | 11.0 s | 1 |
+
+The test used 1 laptop and 1 run for each case. WSL2 was 1 distro (kali-linux). Docker ran through the Kiri tool. The phone had 1 CPU and 2 GB, and we gave it the same actions in each case. The phone and WSL2 ran at the same time and neither stopped. The phone also ran with Docker idle. In the case with a busy Docker container, the phone was already slow before the container started (the launcher took 111.4 s). 1 run cannot show the cause of the slow Settings open time, so this result is not conclusive. The phone alone also showed errors in the control runs.
+
 Auto mode does not select less than 2 GB. Auto mode does not select more than 4 CPUs or 3 GB. You can set your own limits or select exact values. Auto mode makes its selection 1 time, at the start. Windows keeps the full size of the phone in reserve. The memory diet can write data to the Windows page file. We did not test PCs below the minimum.
 
 ## Comparison with other emulators
