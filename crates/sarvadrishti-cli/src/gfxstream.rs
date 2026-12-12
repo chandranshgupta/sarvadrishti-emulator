@@ -140,7 +140,13 @@ struct Api {
     flush: unsafe extern "C" fn(u32),
     /// `gfxstream_backend_setup_window` (unstable API; emulator builds export it).
     setup_window: Option<crate::window::SetupWindowFn>,
+    /// `initLibrary` (legacy `RenderLib` factory jo Google ka emulator use karta hai). Guest API
+    /// level isi object ke vtable se set hota hai.
+    init_library: Option<InitLibraryFn>,
 }
+
+/// `RenderLibPtr initLibrary()` — MSVC x64: hidden return pointer (2-word shared_ptr) rcx me.
+type InitLibraryFn = unsafe extern "C" fn(*mut [usize; 2]) -> *mut [usize; 2];
 
 #[link(name = "kernel32")]
 extern "system" {
@@ -431,8 +437,60 @@ fn load(lib_dir: &Path, gl: HostGl, allow_unsigned: bool) -> Result<&'static Api
             // SAFETY: signature from virtio-gpu-gfxstream-renderer-unstable.h.
             (!p.is_null()).then(|| unsafe { std::mem::transmute::<*mut c_void, crate::window::SetupWindowFn>(p) })
         },
+        init_library: {
+            // SAFETY: optional export; null = not available.
+            let p = unsafe { GetProcAddress(module, b"initLibrary\0".as_ptr()) };
+            // SAFETY: signature upar `InitLibraryFn` me documented.
+            (!p.is_null()).then(|| unsafe { std::mem::transmute::<*mut c_void, InitLibraryFn>(p) })
+        },
     };
     Ok(Box::leak(Box::new(api)))
+}
+
+/// Guest Android API level jo host ko batana zaroori hai (default: hamari image, Android 13).
+pub const DEFAULT_GUEST_API_LEVEL: i32 = 33;
+
+/// Host ka `eglChooseConfig` guest level `<= 19` (ya unset = -1) maan kar `EGL_SURFACE_TYPE` se
+/// `EGL_SWAP_BEHAVIOR_PRESERVED_BIT` hata deta hai. Chrome ka surfaceless compositor
+/// `EGL_SURFACE_TYPE = EGL_DONT_CARE (-1)` bhejta hai; bit hatne se value `0xFFFFFBFF` ban jaati
+/// hai, jo ab DONT_CARE nahi rehti -> 0 configs -> "No suitable EGL configs found" -> Chrome abort.
+/// (Measured: Google emulator me -1 -> 3 configs, 0xFFFFFBFF -> 0.) Range: Android 5 .. 36.
+pub fn parse_guest_api_level(s: &str) -> Result<i32, String> {
+    let v: i32 = s.trim().parse().map_err(|_| format!("guest API level '{s}' is not a number"))?;
+    if !(21..=36).contains(&v) {
+        return Err(format!("guest API level {v} out of range (21..=36)"));
+    }
+    Ok(v)
+}
+
+/// RenderLib vtable me guest-API-level setter ka slot (0 = dtor, 1 = setRenderer, 2 = yeh).
+/// Measured (emulator 37.1 `libgfxstream_backend.dll`): slot 2 ka stub `mov ecx,edx; jmp` ek
+/// global me int store karta hai jise Vulkan ka "Guest API level: %d" log aur `chooseConfig`
+/// padhte hain. DLL version badle to ye slot dobara verify karo (signed DLL pinned hai).
+const RENDERLIB_SLOT_SET_API_LEVEL: usize = 2;
+
+/// Google ke emulator jaisa `initLibrary()` -> `RenderLib::setGuestApiLevel` call; `stream_renderer_init`
+/// se pehle chalana hai (init ke time host ye level padhta hai).
+fn set_guest_api_level(api: &Api, level: i32) -> Result<(), String> {
+    let init = api.init_library.ok_or("libgfxstream_backend.dll has no initLibrary export: cannot set guest API level (Chrome/WebView would fail)")?;
+    let mut lib = [0usize; 2];
+    // SAFETY: `initLibrary` hidden-return pointer par 2-word shared_ptr likhta hai (object heap par,
+    // process ki life tak zinda rakha: shared_ptr ka refcount hum kabhi drop nahi karte).
+    unsafe { init(&mut lib) };
+    let obj = lib[0] as *mut *const usize;
+    if obj.is_null() {
+        return Err("initLibrary returned a null RenderLib".into());
+    }
+    // SAFETY: obj C++ object hai jiska pehla word vtable pointer; slot ek `void(this, int)` hai.
+    unsafe {
+        let vtable = *obj;
+        if vtable.is_null() {
+            return Err("RenderLib has a null vtable".into());
+        }
+        let set: unsafe extern "C" fn(*mut c_void, i32) = std::mem::transmute(*vtable.add(RENDERLIB_SLOT_SET_API_LEVEL));
+        set(obj as *mut c_void, level);
+    }
+    Ok(())
 }
 
 /// Fence callback state (gfxstream ke sync thread se likha jaata hai).
@@ -502,12 +560,21 @@ unsafe impl Send for GfxstreamBackend {}
 
 impl GfxstreamBackend {
     /// DLL load + `stream_renderer_init`. Ek process me sirf ek baar call karo.
-    pub fn new(lib_dir: &Path, gl: HostGl, width: u32, height: u32, verbose: bool, allow_unsigned: bool) -> Result<Self, String> {
+    pub fn new(
+        lib_dir: &Path,
+        gl: HostGl,
+        width: u32,
+        height: u32,
+        verbose: bool,
+        allow_unsigned: bool,
+        guest_api_level: i32,
+    ) -> Result<Self, String> {
         let api = load(lib_dir, gl, allow_unsigned)?;
         let shared: &'static Shared = Box::leak(Box::new(Shared {
             retired: Mutex::new(Vec::new()),
             verbose,
         }));
+        set_guest_api_level(api, guest_api_level)?;
         let flags = gl.renderer_flags();
         let mut params = [
             Param { key: PARAM_USER_DATA, value: shared as *const Shared as u64 },
@@ -845,7 +912,7 @@ pub fn cmd_gfx_probe(args: &[String]) -> Result<(), String> {
     let lib_dir = lib_dir.or_else(default_lib_dir).ok_or("gfxstream not configured: emulator lib64 not found")?;
     println!("gfxstream dll          : {}", lib_dir.join("libgfxstream_backend.dll").display());
     println!("host gl                : {gl:?} ({})", gl.dir().map(|d| lib_dir.join(d).display().to_string()).unwrap_or_else(|| "host driver OpenGL".into()));
-    let mut b = GfxstreamBackend::new(&lib_dir, gl, 720, 1280, verbose, allow_unsigned)?;
+    let mut b = GfxstreamBackend::new(&lib_dir, gl, 720, 1280, verbose, allow_unsigned, DEFAULT_GUEST_API_LEVEL)?;
     println!("stream_renderer_init   : ok");
     if b.capsets.is_empty() {
         println!("capsets                : none");
@@ -919,6 +986,18 @@ mod tests {
     }
 
     /// Real SDK DLL: original passes, a one-byte-tampered copy fails. Skips if SDK absent.
+    #[test]
+    fn guest_api_level_parsing() {
+        assert_eq!(parse_guest_api_level("33"), Ok(33));
+        assert_eq!(parse_guest_api_level(" 30 "), Ok(30));
+        // host ka `<= 19` / unset (-1) path hi Chrome todta hai: wo values kabhi na jayein
+        assert!(parse_guest_api_level("-1").is_err());
+        assert!(parse_guest_api_level("19").is_err());
+        assert!(parse_guest_api_level("37").is_err());
+        assert!(parse_guest_api_level("abc").is_err());
+        assert!(DEFAULT_GUEST_API_LEVEL > 19);
+    }
+
     #[test]
     fn google_signature_ok_and_tamper_detected() {
         let Some(dir) = default_lib_dir() else {

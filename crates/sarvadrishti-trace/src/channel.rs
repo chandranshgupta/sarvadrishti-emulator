@@ -28,6 +28,8 @@ pub enum Command {
     Unfocus,
     /// Focused app ke process ki memory dump.
     FocusDump,
+    /// Phone ki files ka baseline se diff (created/changed/deleted) -> `files-changed.txt`.
+    FileDiff,
 }
 
 impl Command {
@@ -40,6 +42,7 @@ impl Command {
             Command::FocusApk(_) => "focus-apk",
             Command::Unfocus => "unfocus",
             Command::FocusDump => "focus-dump",
+            Command::FileDiff => "filediff",
         }
     }
 }
@@ -62,6 +65,7 @@ pub fn parse_command(line: &str) -> Option<Command> {
         ("dump", "") => Some(Command::Dump),
         ("unfocus", "") => Some(Command::Unfocus),
         ("focus-dump", "") => Some(Command::FocusDump),
+        ("filediff", "") => Some(Command::FileDiff),
         ("focus", a) if pkg_ok(a) => Some(Command::Focus(a.to_string())),
         ("focus-apk", a) if a.to_ascii_lowercase().ends_with(".apk") => Some(Command::FocusApk(a.to_string())),
         _ => None,

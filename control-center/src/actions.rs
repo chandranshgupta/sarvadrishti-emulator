@@ -62,6 +62,35 @@ pub struct SettingsDto {
     carve_at_exit: bool,
     app_windows: bool,
     setup_done: bool,
+    /// `everyday` ya `analysis`; purane UI/file me na ho to default.
+    #[serde(default = "default_mode")]
+    mode: String,
+    #[serde(default = "default_analysis_net")]
+    analysis_net: String,
+    #[serde(default = "default_resources")]
+    resources: String,
+    #[serde(default)]
+    limit_vcpus: u32,
+    #[serde(default)]
+    limit_memory_mb: u64,
+    #[serde(default = "default_diet")]
+    memory_diet: String,
+}
+
+fn default_diet() -> String {
+    "auto".into()
+}
+
+fn default_resources() -> String {
+    "auto".into()
+}
+
+fn default_mode() -> String {
+    "everyday".into()
+}
+
+fn default_analysis_net() -> String {
+    "offline".into()
 }
 
 impl From<Settings> for SettingsDto {
@@ -76,6 +105,12 @@ impl From<Settings> for SettingsDto {
             carve_at_exit: s.carve_at_exit,
             app_windows: s.app_windows,
             setup_done: s.setup_done,
+            mode: s.mode,
+            analysis_net: s.analysis_net,
+            resources: s.resources,
+            limit_vcpus: s.limit_vcpus,
+            limit_memory_mb: s.limit_memory_mb,
+            memory_diet: s.memory_diet,
         }
     }
 }
@@ -93,6 +128,12 @@ impl SettingsDto {
             carve_at_exit: self.carve_at_exit,
             app_windows: self.app_windows,
             setup_done: self.setup_done,
+            mode: self.mode,
+            analysis_net: self.analysis_net,
+            resources: self.resources,
+            limit_vcpus: self.limit_vcpus,
+            limit_memory_mb: self.limit_memory_mb,
+            memory_diet: self.memory_diet,
         }
     }
 }
@@ -103,9 +144,17 @@ pub fn get_settings() -> SettingsDto {
 }
 
 #[tauri::command]
-pub fn save_settings(settings: SettingsDto) -> Result<(), String> {
+pub async fn save_settings(settings: SettingsDto) -> Result<(), String> {
     let s = settings.into_settings();
     s.validate()?;
+    // Mode/network chalte phone me nahi badalte: analysis ki guarantee beech me dheeli na ho.
+    let current = Settings::load();
+    if (current.mode != s.mode || current.analysis_net != s.analysis_net) && s.setup_done {
+        let running = phone_status().await.ok().and_then(|v| v.get("running").and_then(|r| r.as_bool())).unwrap_or(false);
+        if running {
+            return Err("Stop the phone before changing the mode or its network.".into());
+        }
+    }
     // Data folder abhi banao taaki galat drive/permission turant pata chale.
     std::fs::create_dir_all(s.runs_dir()).map_err(|e| format!("cannot use {}: {e}", s.data_dir.display()))?;
     s.save_to(&settings_path())

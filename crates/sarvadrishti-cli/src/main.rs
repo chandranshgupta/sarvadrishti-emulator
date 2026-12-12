@@ -33,6 +33,15 @@ mod focus;
 mod launcher;
 mod appwindow;
 mod setup;
+mod decoy;
+mod exfil;
+mod memdiet;
+#[cfg(windows)]
+mod gdip;
+mod readywatch;
+mod resources;
+mod splash;
+mod sandbox;
 mod smp;
 mod smp_probe;
 use smp::{host_logical_cpus, max_safe_vcpus};
@@ -59,6 +68,7 @@ fn main() -> ExitCode {
         "boot" => cmd_boot(&args[1..]),
         "watch" => record::cmd_watch(&args[1..]),
         "focus" => record::cmd_focus(&args[1..]),
+        "exfil" => exfil::cmd_exfil(&args[1..]),
         #[cfg(windows)]
         "gfx-probe" => gfxstream::cmd_gfx_probe(&args[1..]),
         "-h" | "--help" | "help" => {
@@ -520,6 +530,12 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
     let mut dns_log_path: Option<String> = None;
     // `--net nat` (default): internet via host NAT. `--net sinkhole`: offline analysis mode.
     let mut net_nat = true;
+    // `--net controlled`: NAT + rate limit + connection log (analysis, internet chahiye wale apps).
+    let mut net_controlled = false;
+    // `--analysis`: emulator process job object me (memory cap, clipboard/desktop limits, kill-on-close).
+    let mut analysis = false;
+    let mut decoy_seed: Option<u64> = None;
+    let mut memory_diet_flag: Option<String> = None;
     // (path, persistent): `--disk` = copy-on-write (kuch save nahi), `--disk-rw` = write-through.
     let mut disk_paths: Vec<(String, bool)> = Vec::new();
     let mut pcap_path: Option<String> = None;
@@ -535,6 +551,7 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
     let mut gpu_lib_dir: Option<PathBuf> = None;
     let mut gpu_verbose = false;
     let mut gpu_allow_unsigned = false;
+    let mut guest_api_level = gfxstream::DEFAULT_GUEST_API_LEVEL;
     let mut gltransport = String::from("virtio-gpu-pipe");
     let mut want_window = false;
     // Guest RAM (MiB). Max 3072: usse upar 32-bit MMIO hole se takrayega.
@@ -617,6 +634,10 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
             }
             "--gpu-verbose" => gpu_verbose = true,
             "--gpu-allow-unsigned" => gpu_allow_unsigned = true,
+            "--guest-api-level" => {
+                i += 1;
+                guest_api_level = gfxstream::parse_guest_api_level(args.get(i).ok_or("--guest-api-level needs a value")?)?;
+            }
             "--gltransport" => {
                 i += 1;
                 gltransport = args.get(i).ok_or("--gltransport needs a value")?.clone();
@@ -717,6 +738,23 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
                 focus_initial = Some(focus::FocusCmd::FocusApk(p));
             }
             "--modem-log" => modem_log = true,
+            "--analysis" => analysis = true,
+            "--memory-diet" => {
+                i += 1;
+                let m = args.get(i).ok_or("--memory-diet needs auto|always|off")?.clone();
+                if !memdiet::MODES.contains(&m.as_str()) {
+                    return Err(format!("--memory-diet: unknown mode {m} (auto|always|off)"));
+                }
+                memory_diet_flag = Some(m);
+            }
+            // `--decoy [seed]`: boot ke baad decoy persona (contacts/SMS/calls/bait files) lagao.
+            "--decoy" => {
+                let seed = args.get(i + 1).and_then(|s| s.parse::<u64>().ok());
+                if seed.is_some() {
+                    i += 1;
+                }
+                decoy_seed = Some(seed.unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1)));
+            }
             "--dns-log" => {
                 i += 1;
                 dns_log_path = Some(args.get(i).ok_or("--dns-log needs a path")?.clone());
@@ -726,7 +764,11 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
                 net_nat = match args.get(i).map(|s| s.as_str()).ok_or("--net needs a value")? {
                     "nat" => true,
                     "sinkhole" => false,
-                    other => return Err(format!("--net: unknown mode {other} (nat|sinkhole)")),
+                    "controlled" => {
+                        net_controlled = true;
+                        true
+                    }
+                    other => return Err(format!("--net: unknown mode {other} (nat|sinkhole|controlled)")),
                 };
             }
             other if other.starts_with("--") => return Err(format!("unknown flag {other}")),
@@ -739,6 +781,20 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
     let rec = sarvadrishti_trace::Recorder::create(&runs_dir, record_level)
         .map_err(|e| format!("create run folder under {}: {e}", runs_dir.display()))?;
     record::set_current(&rec);
+    // Analysis: pehle hi containment lagao, taaki aage ke saare bachhe processes (adb) bhi andar hon.
+    // Job handle poore run tak zinda rehna chahiye (drop = sab kill), isliye variable rakha hai.
+    #[cfg(windows)]
+    let _analysis_job = if analysis {
+        let job = sandbox::Job::new(sandbox::memory_cap_bytes(memory_mb)).map_err(|e| format!("analysis containment: {e}"))?;
+        job.assign_current().map_err(|e| format!("analysis containment: {e}"))?;
+        say!(rec, "containment            : job object (kill-on-close, memory cap {} MiB, clipboard/desktop limits)", sandbox::memory_cap_bytes(memory_mb) / (1024 * 1024));
+        Some(job)
+    } else {
+        None
+    };
+    let memory_diet = memory_diet_flag.unwrap_or_else(|| settings.memory_diet.clone());
+    memdiet::spawn(rec.clone(), memory_diet.clone());
+    say!(rec, "memory diet            : {memory_diet} (working set returned to Windows when memory is short; commit stays)");
     record::write_run_json(&rec, args);
     record::prune_runs(&rec, &runs_dir, runs_max_gb);
     let pcap_path = pcap_path.or_else(|| Some(rec.path("net.pcap").display().to_string()));
@@ -763,7 +819,7 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
         let dir = gpu_lib_dir
             .or_else(gfxstream::default_lib_dir)
             .ok_or("gfxstream not configured: emulator lib64 not found (use --gpu-lib-dir)")?;
-        let b = gfxstream::GfxstreamBackend::new(&dir, gpu_gl, 720, 1280, gpu_verbose, gpu_allow_unsigned)?;
+        let b = gfxstream::GfxstreamBackend::new(&dir, gpu_gl, 720, 1280, gpu_verbose, gpu_allow_unsigned, guest_api_level)?;
         let caps: Vec<String> = b.capsets_summary();
         say!(rec, "gpu                    : gfxstream {gpu_gl:?} ({}), capsets [{}]", dir.display(), caps.join(", "));
         cmdline.push_str(&format!(
@@ -1045,8 +1101,13 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
         sarvadrishti_virtio::net_host::DnsMode::Sinkhole,
     );
     if net_nat {
-        host_net.enable_nat();
-        say!(rec, "network                : NAT (internet via host; host loopback blocked)");
+        if net_controlled {
+            host_net.enable_controlled_nat();
+            say!(rec, "network                : CONTROLLED (internet via host; private ranges blocked; rate limit 120 flows/min, 200 MiB; every attempt logged)");
+        } else {
+            host_net.enable_nat();
+            say!(rec, "network                : NAT (internet via host; loopback and private ranges blocked)");
+        }
     } else {
         say!(rec, "network                : sinkhole (offline; DNS -> 10.0.2.2, TCP RST)");
     }
@@ -1094,9 +1155,14 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
     let mut close_requests = 0u32;
     let mut shutdown_deadline: Option<Instant> = None;
     let sdk_adb = adb_port.and_then(|p| gfxstream::sdk_adb_path().map(|a| (a, p)));
+    // Boot overlay ko "home screen ready" ka signal (adb mile to launcher check, warna boot_completed kaafi).
+    match &sdk_adb {
+        Some((a, p)) => readywatch::spawn(rec.clone(), a.clone(), *p),
+        None => record::set_launcher_ready(),
+    }
     // App Focus worker (alag thread; adb se guest me kaam karta hai, VM loop block nahi).
     let focus_tx = match &sdk_adb {
-        Some((a, p)) => Some(focus::spawn(rec.clone(), a.clone(), *p, focus_initial.take())),
+        Some((a, p)) => Some(focus::spawn(rec.clone(), a.clone(), *p, focus_initial.take(), decoy_seed)),
         None => {
             if focus_initial.is_some() {
                 return Err("--focus needs the adb bridge (--adb-port) and the SDK adb".into());
@@ -1398,11 +1464,13 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
                     sarvadrishti_trace::channel::Command::Focus(_)
                     | sarvadrishti_trace::channel::Command::FocusApk(_)
                     | sarvadrishti_trace::channel::Command::Unfocus
-                    | sarvadrishti_trace::channel::Command::FocusDump => {
+                    | sarvadrishti_trace::channel::Command::FocusDump
+                    | sarvadrishti_trace::channel::Command::FileDiff => {
                         let fc = match c {
                             sarvadrishti_trace::channel::Command::Focus(p) => focus::FocusCmd::Focus(p),
                             sarvadrishti_trace::channel::Command::FocusApk(p) => focus::FocusCmd::FocusApk(PathBuf::from(p)),
                             sarvadrishti_trace::channel::Command::Unfocus => focus::FocusCmd::Unfocus,
+                            sarvadrishti_trace::channel::Command::FileDiff => focus::FocusCmd::FileDiff,
                             _ => focus::FocusCmd::Dump,
                         };
                         match &focus_tx {
@@ -2102,6 +2170,11 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
         uniq.dedup();
         say!(rec, "dns queries            : {} ({} unique domains)", host_net.dns_queries.len(), uniq.len());
         if let Some(n) = host_net.nat.as_ref() {
+            // Har connection attempt ka record run folder me (exfiltration dekhne ke liye).
+            let tsv: String = n.conn_log().iter().map(|c| format!("{}\t{}\t{}.{}.{}.{}\t{}\t{}\n", c.ms, c.proto, c.dst[0], c.dst[1], c.dst[2], c.dst[3], c.dport, c.verdict)).collect();
+            if let Err(e) = std::fs::write(rec.path("connections.tsv"), tsv) {
+                say!(rec, "connections.tsv         : write failed: {e}");
+            }
             let s = n.stats;
             say!(rec, 
                 "nat                    : tcp opened {} refused {} | udp flows {} | blocked {} | out {} KiB in {} KiB",

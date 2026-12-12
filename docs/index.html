@@ -624,6 +624,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#features">Features</a>
         <a href="#benchmarks">Benchmarks</a>
+        <a href="#resources">Resources</a>
         <a href="#architecture">Architecture</a>
         <a href="#roadmap">Roadmap</a>
         <a href="#quickstart">Quick Start</a>
@@ -886,6 +887,59 @@
           <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/blob/main/docs/benchmark-report.md" target="_blank" rel="noopener">Full 72-row benchmark report</a>
         </div>
       </div>
+    </section>
+
+    <section id="resources" class="block">
+      <div class="sec-head">
+        <h2>What it uses on your PC</h2>
+        <p>Measured with Windows' own counters on one laptop (i5-11400H, 12 threads, 16 GB). Auto picks the phone's CPUs, memory and graphics from your PC every time it starts, and a memory diet hands unused memory back to Windows.</p>
+      </div>
+        <h3>While it runs (2 GB phone, 2 CPUs, your graphics card)</h3>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead><tr><th>Phone state</th><th>Host CPU</th><th>GPU</th><th>Memory held</th></tr></thead>
+            <tbody>
+            <tr><td class="num">Idle at the home screen</td><td class="num">0.22 cores (1.8%)</td><td class="num">0% busy, 156 MB</td><td class="num">130 MB</td></tr>
+            <tr><td class="num">Scrolling and opening apps</td><td class="num">1.04 cores (8.6%)</td><td class="num">12% busy, 23% peak</td><td class="num">214 MB</td></tr>
+            <tr><td class="num">Starting up</td><td class="num">not measured</td><td class="num">not measured</td><td class="num">up to 2.7 GB</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Memory with and without the diet (idle)</h3>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead><tr><th>Phone</th><th>Without diet</th><th>With diet</th><th>Reserved by Windows</th></tr></thead>
+            <tbody>
+            <tr><td class="num">2 GB</td><td class="num">2.7 GB</td><td class="num">0.2 to 0.6 GB</td><td class="num">about 3.2 GB</td></tr>
+            <tr><td class="num">3 GB</td><td class="num">3.6 GB</td><td class="num">not measured</td><td class="num">about 4.1 GB</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What Auto picked at different moments</h3>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead><tr><th>Free memory at start</th><th>CPUs</th><th>Memory</th><th>Graphics</th></tr></thead>
+            <tbody>
+            <tr><td class="num">6.3 GB</td><td class="num">4</td><td class="num">3 GB</td><td class="num">your graphics card</td></tr>
+            <tr><td class="num">5.2 GB</td><td class="num">2</td><td class="num">2.5 GB</td><td class="num">your graphics card</td></tr>
+            <tr><td class="num">4.6 GB</td><td class="num">2</td><td class="num">2 GB</td><td class="num">your graphics card</td></tr>
+            <tr><td class="num">2.3 GB</td><td class="num">1</td><td class="num">2 GB</td><td class="num">your graphics card</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>How small can the phone be?</h3>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead><tr><th>Phone memory</th><th>Result</th></tr></thead>
+            <tbody>
+            <tr><td class="num">2 GB</td><td class="num">boots, no "not responding" errors</td></tr>
+            <tr><td class="num">1 GB</td><td class="num">boots, 6 errors and 5 apps killed</td></tr>
+            <tr><td class="num">768 MB</td><td class="num">boots, 15 errors, unusable</td></tr>
+            <tr><td class="num">512 MB</td><td class="num">did not finish booting in 5 minutes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      <p class="muted">Auto never goes below 2 GB or above 4 CPUs and 3 GB, and you can set your own limits or choose exact numbers. It decides once, at start. Windows still reserves the phone's full size, and the diet can write to the Windows page file. PCs below the minimum are untested.</p>
     </section>
 
     <section id="architecture" class="block">

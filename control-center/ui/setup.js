@@ -19,14 +19,53 @@ function setForm(v) {
   if (!$('s-cap').value) { $('s-cap').append(h('option', { value: v.max_runs_gb }, v.max_runs_gb + ' GB')); $('s-cap').value = String(v.max_runs_gb); }
   $('s-carve').checked = v.carve_at_exit;
   $('s-windows').checked = v.app_windows;
+  $('s-mode').value = v.mode || 'everyday';
+  $('s-res').value = v.resources || 'auto';
+  $('s-diet').value = v.memory_diet || 'auto';
+  $('s-lcpu').value = String(v.limit_vcpus || 0);
+  $('s-lmem').value = String(v.limit_memory_mb || 0);
+  $('s-anet').value = v.analysis_net || 'offline';
+  paintMode();
+  paintResources();
   $('s-data').value = v.data_dir;
   $('s-disks').value = v.disks_dir;
   paintChoices();
 }
 
+// Mode ka note, network row sirf analysis me, aur chalte phone me mode/network band.
+function paintMode() {
+  const analysis = $('s-mode').value === 'analysis';
+  $('s-anet').hidden = !analysis; $('s-anet-label').hidden = !analysis;
+  $('modenote').textContent = analysis
+    ? 'Isolated: software graphics, a throwaway disk, a decoy phone (made-up contacts, messages and bait files) and a locked-down process. Uses at least 2 CPUs and 3 GB. Nothing is kept after you close it.'
+    : 'Your phone keeps its apps and data between runs.';
+  const locked = !!(phone && phone.running);
+  $('s-mode').disabled = locked; $('s-anet').disabled = locked;
+  if (locked) $('modenote').textContent += ' Stop the phone to change the mode.';
+}
+$('s-mode').addEventListener('change', paintMode);
+
+// Auto: manual fields chhupao aur dikhao ki is PC par kya chuna jayega.
+function paintResources() {
+  const auto = $('s-res').value === 'auto';
+  $('manualfields').hidden = auto; $('presets').hidden = auto;
+  $('s-limit').hidden = !auto; $('s-limit-label').hidden = !auto;
+  const a = host && host.auto;
+  const gpu = a ? (a.gpu === 'host' ? 'your graphics card' : 'CPU-only graphics (no hardware GPU found)') : '';
+  $('autonote').textContent = auto
+    ? (a ? `On this PC right now: ${a.vcpus} CPU${a.vcpus > 1 ? 's' : ''}, ${(a.memory_mb / 1024).toFixed(1)} GB of memory, ${gpu}. Windows always keeps some for itself.` : 'Picks the best fit for this PC.')
+    : 'You choose; the phone always uses exactly these.';
+  if (a && host.minimum) {
+    const fit = { ideal: 'This PC can run it at the ideal setting.', ok: 'This PC can run it; it is below the ideal setting right now (other programs are using memory or CPU).', below_minimum: 'This PC is below the minimum right now. Close other programs, or it may run badly.' }[host.fit] || '';
+    $('reqnote').textContent = `Minimum: ${host.minimum.vcpus} CPU, ${host.minimum.memory_mb / 1024} GB. Ideal: ${host.ideal.vcpus} CPUs, ${host.ideal.memory_mb / 1024} GB. ${fit}`;
+  }
+}
+$('s-res').addEventListener('change', paintResources);
+
 // Chuna hua preset aur storage warning dikhao.
 function paintChoices() {
   if (!host) return;
+  paintResources();
   for (const card of document.querySelectorAll('.preset')) {
     const p = host.presets.find((x) => x.id === card.dataset.id);
     card.classList.toggle('on', p.memory_mb === +$('s-mem').value && p.vcpus === +$('s-cpu').value && p.max_runs_gb === +$('s-cap').value);
@@ -76,6 +115,7 @@ $('s-save').addEventListener('click', async () => {
   const settings = {
     data_dir: $('s-data').value, disks_dir: $('s-disks').value, memory_mb: +$('s-mem').value, vcpus: +$('s-cpu').value,
     gpu: $('s-gpu').value, max_runs_gb: +$('s-cap').value, carve_at_exit: $('s-carve').checked, app_windows: $('s-windows').checked, setup_done: true,
+    mode: $('s-mode').value, analysis_net: $('s-anet').value, resources: $('s-res').value, memory_diet: $('s-diet').value, limit_vcpus: +$('s-lcpu').value, limit_memory_mb: +$('s-lmem').value,
   };
   try {
     await invoke('save_settings', { settings });

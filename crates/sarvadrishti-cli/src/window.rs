@@ -520,6 +520,9 @@ struct State {
     /// Toast popup (boot status + notices), device ke bottom par.
     toast: Hwnd,
     toast_text: String,
+    /// Boot overlay ki clock: kab dikha, aur Android ready hone ka waqt (same clock).
+    splash_since: std::time::Instant,
+    splash_ready_ms: Option<u64>,
     /// Pill fade: current alpha (0 = hidden) + last time cursor device/pill par tha.
     pill_alpha: u8,
     last_hover: std::time::Instant,
@@ -554,10 +557,32 @@ fn toast_text(st: &State) -> String {
     if let Some(n) = st.note.lock().ok().and_then(|n| n.clone()) {
         return n;
     }
-    match st.shared.phase.load(Ordering::Relaxed) {
-        0 => "Starting…".into(),
-        1 => "Starting Android…".into(),
-        _ => String::new(),
+    // Boot overlay tab tak jab tak Android ready (+ burst) ya MAX_SHOW_MS na ho. "Starting" prefix se
+    // `is_splash` pehchanta hai; asli stage text draw_splash khud `stage_label` se chunta hai.
+    let ms = st.splash_since.elapsed().as_millis() as u64;
+    if crate::splash::visible(ms, st.splash_ready_ms) {
+        "Starting".into()
+    } else {
+        String::new()
+    }
+}
+
+/// Har tick: Android ready hua to uska waqt note karo, aur overlay ko dobara paint karwao (animation).
+fn splash_tick() {
+    let Some((toast, shown)) = with_state(|st| {
+        let ms = st.splash_since.elapsed().as_millis() as u64;
+        if st.splash_ready_ms.is_none() && crate::record::android_ready() {
+            st.splash_ready_ms = Some(ms);
+        }
+        (st.toast, st.toast_text.starts_with("Starting"))
+    }) else {
+        return;
+    };
+    if shown && !toast.is_null() {
+        // SAFETY: own popup.
+        unsafe {
+            InvalidateRect(toast, std::ptr::null(), 0);
+        }
     }
 }
 
@@ -657,13 +682,32 @@ fn is_splash(msg: &str) -> bool {
 
 /// Sarvadrishti start-up screen. gfxstream ka khaali child window parent ki painting dhak/paar kar
 /// deta tha (desktop dikhta tha), isliye yeh alag top-level overlay par banta hai.
-unsafe fn draw_splash(dc: Hdc, rc: Rect, dpi: f32, status: &str) {
+unsafe fn draw_splash(dc: Hdc, rc: Rect, dpi: f32, ms: u64, ready_ms: Option<u64>, phase: u8) {
     let s = |v: i32| (v as f32 * dpi).round() as i32;
     fill(dc, rc, C_SPLASH);
-    let (cx, cy) = (rc.w() / 2, rc.h() / 2);
-    let mark = brand_icon(s(96));
+    let (cx, cy) = (rc.w() / 2, rc.h() / 2 - s(40));
+    let f = crate::splash::frame(ms, ready_ms);
+    // Rings/arcs/dots GDI+ se (anti-aliased); GDI+ na mile to sirf logo + text dikhte hain.
+    if let Some(cv) = crate::gdip::Canvas::from_hdc(dc) {
+        let accent = |a: u8| crate::gdip::argb(a, 0x3d, 0x9b, 0xff);
+        let (fx, fy) = (cx as f32, cy as f32);
+        for (r, a) in &f.rings {
+            cv.ring(fx, fy, r * dpi, accent(*a), dpi);
+        }
+        if let Some((r, a)) = f.pulse {
+            cv.ring(fx, fy, r * dpi, accent(a), 2.0 * dpi);
+        }
+        for a in &f.arcs {
+            cv.arc(fx, fy, a.radius * dpi, a.start_deg, a.sweep_deg, accent(a.alpha), a.width * dpi);
+        }
+        for (dx, dy, a) in &f.dots {
+            cv.dot(fx + dx * dpi, fy + dy * dpi, 2.5 * dpi, crate::gdip::argb(*a, 0xe6, 0xed, 0xf8));
+        }
+    }
+    let size = (72.0 * f.mark_scale * dpi).round() as i32;
+    let mark = brand_icon(size);
     if !mark.is_null() {
-        DrawIconEx(dc, cx - s(48), cy - s(110), mark, s(96), s(96), 0, std::ptr::null_mut(), 3);
+        DrawIconEx(dc, cx - size / 2, cy - size / 2, mark, size, size, 0, std::ptr::null_mut(), 3);
         DestroyIcon(mark);
     }
     let font = |px: f32, weight: i32, face: &str| {
@@ -672,15 +716,16 @@ unsafe fn draw_splash(dc: Hdc, rc: Rect, dpi: f32, status: &str) {
     let (big, small) = (font(30.0, 700, "Nirmala UI"), font(13.0, 400, "Segoe UI"));
     let line = |top: i32, height: i32| Rect { left: rc.left, right: rc.right, top, bottom: top + height };
     let flags = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
-    text(dc, "सर्वदृष्टि", line(cy, s(48)), C_ICON, big, flags);
-    fill(dc, Rect { left: cx - s(22), right: cx + s(22), top: cy + s(52), bottom: cy + s(55) }, C_ACCENT);
-    text(dc, status, line(cy + s(68), s(24)), C_DIM, small, flags);
+    text(dc, "सर्वदृष्टि", line(cy + s(150), s(48)), C_ICON, big, flags);
+    text(dc, crate::splash::stage_label(phase, ready_ms.is_some()), line(cy + s(206), s(24)), C_DIM, small, flags);
     DeleteObject(big);
     DeleteObject(small);
 }
 
 fn paint_toast(h: Hwnd) {
-    let Some((msg, dpi, font)) = with_state(|st| (st.toast_text.clone(), st.dpi, st.font_ui)) else {
+    let Some((msg, dpi, font, ms, ready_ms, phase)) = with_state(|st| {
+        (st.toast_text.clone(), st.dpi, st.font_ui, st.splash_since.elapsed().as_millis() as u64, st.splash_ready_ms, st.shared.phase.load(Ordering::Relaxed))
+    }) else {
         return;
     };
     let s = |v: i32| (v as f32 * dpi).round() as i32;
@@ -688,7 +733,7 @@ fn paint_toast(h: Hwnd) {
     unsafe {
         paint_buffered(h, |dc, rc| {
             if is_splash(&msg) {
-                draw_splash(dc, rc, dpi, &msg);
+                draw_splash(dc, rc, dpi, ms, ready_ms, phase);
                 return;
             }
             fill(dc, rc, C_BLACK);
@@ -852,6 +897,12 @@ fn refresh_toast() {
     };
     if toast.is_null() || !changed {
         return;
+    }
+    // Overlay hatne ka waqt run log me (boot_completed / launcher_ready se milane ke liye).
+    if text.is_empty() {
+        if let Some(r) = crate::record::current() {
+            r.event("milestone", "boot_overlay_hidden", &[]);
+        }
     }
     follow();
     // SAFETY: own popup.
@@ -1281,6 +1332,7 @@ unsafe extern "system" fn device_proc(h: Hwnd, m: u32, w: usize, l: isize) -> is
                 EnumChildWindows(h, disable_child, 0);
                 refresh_toast();
             }
+            splash_tick();
             pill_tick();
             0
         }
@@ -1578,6 +1630,8 @@ pub fn spawn(cfg: UiConfig, tx: Sender<UiEvent>) -> Result<(i32, i32), String> {
                         font_icon,
                         toast,
                         toast_text: String::new(),
+                        splash_since: std::time::Instant::now(),
+                        splash_ready_ms: None,
                         pill_alpha: 0,
                         last_hover: std::time::Instant::now() - std::time::Duration::from_secs(10),
                         drag: None,
@@ -1601,7 +1655,8 @@ pub fn spawn(cfg: UiConfig, tx: Sender<UiEvent>) -> Result<(i32, i32), String> {
                 refresh_toast();
                 let mut tips = Vec::new();
                 add_tooltips(tb, inst, dpi, &mut tips);
-                SetTimer(dev, 1, 50, std::ptr::null_mut());
+                // 33 ms ~ 30 fps: boot overlay ki animation smooth rahe (pill fade bhi isi tick par).
+                SetTimer(dev, 1, 33, std::ptr::null_mut());
                 let screen = with_state(|st| (st.screen.w(), st.screen.h())).unwrap_or((0, 0));
                 let _ = ready_tx.send(Ok(screen));
                 let mut msg: Msg = std::mem::zeroed();

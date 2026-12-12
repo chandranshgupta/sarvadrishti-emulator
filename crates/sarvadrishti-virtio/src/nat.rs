@@ -78,8 +78,39 @@ pub struct NatStats {
     pub blocked: u64,
 }
 
+/// Controlled-internet limits (analysis mode). `None` = koi limit nahi (everyday NAT).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    /// Ek minute me max naye flows (TCP SYN + naye UDP flows).
+    pub max_new_flows_per_min: u32,
+    /// Poore run ke liye max bytes (out + in).
+    pub max_bytes: u64,
+}
+
+impl Limits {
+    /// Controlled mode ka default: 120 naye flows/min, 200 MiB total.
+    pub const CONTROLLED: Limits = Limits { max_new_flows_per_min: 120, max_bytes: 200 * 1024 * 1024 };
+}
+
+/// Ek connection attempt ka record (har SYN / naya UDP flow), verdict ke saath.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnEntry {
+    pub ms: u128,
+    pub proto: &'static str,
+    pub dst: [u8; 4],
+    pub dport: u16,
+    /// "allowed", "blocked-range" ya "blocked-limit".
+    pub verdict: &'static str,
+}
+
+const CONN_LOG_CAP: usize = 100_000;
+
 pub struct Nat {
     guest_ip: [u8; 4],
+    limits: Option<Limits>,
+    recent_flows: std::collections::VecDeque<Instant>,
+    started: Instant,
+    conn_log: Vec<ConnEntry>,
     tcp: HashMap<FlowKey, TcpFlow>,
     udp: HashMap<FlowKey, UdpFlow>,
     connect_tx: Sender<(FlowKey, std::io::Result<TcpStream>)>,
@@ -92,13 +123,61 @@ pub struct Nat {
     pub domains: Vec<String>,
 }
 
-/// Guest-initiated flow ka destination allowed hai? (host loopback / gateway / broadcast nahi)
+/// Guest-initiated flow ka destination allowed hai?
+/// Block: host loopback, gateway, broadcast, multicast, aur saari private/link-local/CGNAT
+/// ranges (user ka home LAN, router, cloud metadata 169.254.x.x) - malware LAN tak na pahunche.
 pub fn destination_allowed(dst: [u8; 4], gateway: [u8; 4]) -> bool {
     let ip = Ipv4Addr::from(dst);
-    !(ip.is_loopback() || ip.is_unspecified() || ip.is_broadcast() || ip.is_multicast() || dst == gateway)
+    // 100.64.0.0/10 (CGNAT) ke liye std helper stable nahi hai, isliye manual check.
+    let cgnat = dst[0] == 100 && (dst[1] & 0xC0) == 64;
+    !(ip.is_loopback()
+        || ip.is_unspecified()
+        || ip.is_broadcast()
+        || ip.is_multicast()
+        || ip.is_private()
+        || ip.is_link_local()
+        || cgnat
+        || dst == gateway)
 }
 
 impl Nat {
+    /// Limits lagao (controlled mode). Har naya flow inhe check karta hai.
+    pub fn set_limits(&mut self, l: Limits) {
+        self.limits = Some(l);
+    }
+
+    /// Ab tak ke connection attempts (verdict ke saath), cap 100k.
+    pub fn conn_log(&self) -> &[ConnEntry] {
+        &self.conn_log
+    }
+
+    /// Naya flow allowed hai? Range check + rate + byte cap; har attempt log hota hai.
+    fn admit(&mut self, proto: &'static str, dst: [u8; 4], dport: u16, gateway: [u8; 4]) -> bool {
+        let verdict = if !destination_allowed(dst, gateway) {
+            "blocked-range"
+        } else if let Some(l) = self.limits {
+            let now = Instant::now();
+            while self.recent_flows.front().is_some_and(|t| now.duration_since(*t).as_secs() >= 60) {
+                self.recent_flows.pop_front();
+            }
+            if self.recent_flows.len() as u32 >= l.max_new_flows_per_min || self.stats.bytes_out + self.stats.bytes_in >= l.max_bytes {
+                "blocked-limit"
+            } else {
+                self.recent_flows.push_back(now);
+                "allowed"
+            }
+        } else {
+            "allowed"
+        };
+        if self.conn_log.len() < CONN_LOG_CAP {
+            self.conn_log.push(ConnEntry { ms: self.started.elapsed().as_millis(), proto, dst, dport, verdict });
+        }
+        if verdict != "allowed" {
+            self.stats.blocked += 1;
+        }
+        verdict == "allowed"
+    }
+
     pub fn new(guest_ip: [u8; 4]) -> Self {
         let (connect_tx, connect_rx) = channel();
         let (dns_tx, dns_rx) = channel();
@@ -111,6 +190,10 @@ impl Nat {
             dns_tx,
             dns_rx,
             isn_seed: 0x5A5A_0000,
+            limits: None,
+            recent_flows: std::collections::VecDeque::new(),
+            started: Instant::now(),
+            conn_log: Vec::new(),
             stats: NatStats::default(),
             domains: Vec::new(),
         }
@@ -158,8 +241,7 @@ impl Nat {
                     Vec::new()
                 };
             }
-            if !destination_allowed(dst, gateway) {
-                self.stats.blocked += 1;
+            if !self.admit("tcp", dst, dport, gateway) {
                 return vec![rst_for(0, seq.wrapping_add(1))];
             }
             self.isn_seed = self.isn_seed.wrapping_add(0x0001_0F13);
@@ -239,11 +321,11 @@ impl Nat {
 
     /// Guest UDP datagram (non-DNS).
     pub fn on_udp(&mut self, sport: u16, dst: [u8; 4], dport: u16, data: &[u8], gateway: [u8; 4]) {
-        if !destination_allowed(dst, gateway) {
-            self.stats.blocked += 1;
+        let key: FlowKey = (sport, dst, dport);
+        // Naya flow hi limit/log ke andar aata hai; chalte flow ka data seedha jaata hai.
+        if !self.udp.contains_key(&key) && !self.admit("udp", dst, dport, gateway) {
             return;
         }
-        let key: FlowKey = (sport, dst, dport);
         if !self.udp.contains_key(&key) {
             let Ok(sock) = UdpSocket::bind("0.0.0.0:0") else { return };
             if sock.connect(SocketAddrV4::new(Ipv4Addr::from(dst), dport)).is_err() || sock.set_nonblocking(true).is_err() {
@@ -603,6 +685,49 @@ mod tests {
         assert_eq!(data, b"HELLO");
         assert_eq!(nat.stats.bytes_in, 5);
         assert_eq!(nat.stats.bytes_out, 5);
+    }
+
+    #[test]
+    fn private_and_link_local_ranges_are_refused() {
+        // Home LAN, router, cloud metadata, CGNAT: kabhi allowed nahi.
+        for dst in [[192, 168, 1, 1], [192, 168, 0, 50], [10, 1, 2, 3], [172, 16, 0, 1], [172, 31, 255, 254],
+                    [169, 254, 169, 254], [100, 64, 0, 1], [100, 127, 255, 254]] {
+            assert!(!destination_allowed(dst, GW), "{dst:?} blocked hona chahiye");
+        }
+        // Public addresses (aur private range ke bahar ke paas wale) allowed rehte hain.
+        for dst in [[93, 184, 216, 34], [8, 8, 8, 8], [172, 32, 0, 1], [172, 15, 0, 1], [100, 63, 0, 1], [100, 128, 0, 1]] {
+            assert!(destination_allowed(dst, GW), "{dst:?} allowed hona chahiye");
+        }
+    }
+
+    #[test]
+    fn controlled_mode_limits_flows_and_logs_every_attempt() {
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        nat.set_limits(Limits { max_new_flows_per_min: 2, max_bytes: u64::MAX });
+        let pub1 = [93, 184, 216, 34];
+        // Do naye flows allowed (host connect background me hota hai), teesra rate limit se RST.
+        let r1 = nat.on_tcp(&Rec, pub1, &seg(4001, 80, 1, 0, SYN, &[]), GW);
+        let r2 = nat.on_tcp(&Rec, pub1, &seg(4002, 80, 1, 0, SYN, &[]), GW);
+        let r3 = nat.on_tcp(&Rec, pub1, &seg(4003, 80, 1, 0, SYN, &[]), GW);
+        assert!(r1.is_empty() && r2.is_empty(), "allowed flow ka SYN-ACK connect ke baad aata hai");
+        assert_eq!(r3.len(), 1);
+        assert_eq!(r3[0][1], RST | ACK);
+        // LAN par bhi RST aur log me alag verdict.
+        let r4 = nat.on_tcp(&Rec, [192, 168, 1, 1], &seg(4004, 80, 1, 0, SYN, &[]), GW);
+        assert_eq!(r4[0][1], RST | ACK);
+        let v: Vec<&str> = nat.conn_log().iter().map(|c| c.verdict).collect();
+        assert_eq!(v, ["allowed", "allowed", "blocked-limit", "blocked-range"]);
+        assert_eq!(nat.stats.blocked, 2);
+    }
+
+    #[test]
+    fn byte_cap_blocks_new_flows() {
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        nat.set_limits(Limits { max_new_flows_per_min: 1000, max_bytes: 10 });
+        nat.stats.bytes_out = 10;
+        let r = nat.on_tcp(&Rec, [8, 8, 8, 8], &seg(4005, 443, 1, 0, SYN, &[]), GW);
+        assert_eq!(r[0][1], RST | ACK);
+        assert_eq!(nat.conn_log()[0].verdict, "blocked-limit");
     }
 
     #[test]

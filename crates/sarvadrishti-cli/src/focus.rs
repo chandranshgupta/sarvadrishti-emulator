@@ -300,6 +300,8 @@ pub enum FocusCmd {
     FocusApk(PathBuf),
     Unfocus,
     Dump,
+    /// Baseline se ab tak badli files ki list likho (`files-changed.txt`).
+    FileDiff,
 }
 
 struct Active {
@@ -410,7 +412,7 @@ impl Adb {
         self.run(&["shell", script])
     }
     /// Lambi scripts (hazaaron `dd`) stdin se: Windows command line 32k par tooti hai.
-    fn sh_stdin(&self, script: &str) -> Result<String, String> {
+    pub(crate) fn sh_stdin(&self, script: &str) -> Result<String, String> {
         self.exec(&["shell", "sh"], Some(format!("{script}\nexit\n").into_bytes()), 300)
     }
 }
@@ -444,12 +446,12 @@ impl FocusWorker {
 }
 
 /// Worker thread start karo. `initial` = boot par `--focus` / `--focus-apk`.
-pub fn spawn(rec: Recorder, adb_exe: PathBuf, port: u16, initial: Option<FocusCmd>) -> FocusWorker {
+pub fn spawn(rec: Recorder, adb_exe: PathBuf, port: u16, initial: Option<FocusCmd>, decoy_seed: Option<u64>) -> FocusWorker {
     let (tx, rx) = std::sync::mpsc::channel();
     let guest_down = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let adb = Adb { exe: adb_exe, serial: format!("127.0.0.1:{port}"), guest_down: guest_down.clone() };
     let r = rec.clone();
-    let join = match std::thread::Builder::new().name("app-focus".into()).spawn(move || worker(r, adb, rx, initial)) {
+    let join = match std::thread::Builder::new().name("app-focus".into()).spawn(move || worker(r, adb, rx, initial, decoy_seed)) {
         Ok(j) => Some(j),
         Err(e) => {
             rec.event("error", "focus_thread", &[("error", V::from(e.to_string()))]);
@@ -459,10 +461,11 @@ pub fn spawn(rec: Recorder, adb_exe: PathBuf, port: u16, initial: Option<FocusCm
     FocusWorker { tx, join, guest_down }
 }
 
-fn worker(rec: Recorder, adb: Adb, rx: Receiver<FocusCmd>, initial: Option<FocusCmd>) {
+fn worker(rec: Recorder, adb: Adb, rx: Receiver<FocusCmd>, initial: Option<FocusCmd>, mut decoy_seed: Option<u64>) {
     let mut active: Option<Active> = None;
     let mut pending = initial;
     let mut booted = false;
+    let mut decoy_checked = false;
     loop {
         // Boot complete hone tak initial command roko (adb tab tak tayyar nahi).
         if pending.is_some() && !booted {
@@ -472,6 +475,17 @@ fn worker(rec: Recorder, adb: Adb, rx: Receiver<FocusCmd>, initial: Option<Focus
                 let _ = adb.run(&["root"]);
                 std::thread::sleep(Duration::from_secs(3));
                 adb.connect();
+            }
+        }
+        // Decoy persona: boot complete + root ke baad ek hi baar (settle wait decoy::apply ke andar).
+        if decoy_seed.is_some() && !decoy_checked {
+            adb.connect();
+            if adb.sh("getprop sys.boot_completed").map(|s| s.trim() == "1").unwrap_or(false) {
+                decoy_checked = true;
+                adb.ensure_root(&rec);
+                if let Some(seed) = decoy_seed.take() {
+                    crate::decoy::apply(&rec, &adb, seed);
+                }
             }
         }
         let cmd = if booted { pending.take() } else { None };
@@ -512,6 +526,7 @@ fn worker(rec: Recorder, adb: Adb, rx: Receiver<FocusCmd>, initial: Option<Focus
                     Some(a) => stop_focus(&rec, &adb, a, true),
                     None => rec.event("focus", "not_active", &[]),
                 },
+                FocusCmd::FileDiff => crate::decoy::file_diff(&rec, &adb),
                 FocusCmd::Dump => match active.as_mut() {
                     Some(a) => dump_app(&rec, &adb, a),
                     None => rec.event("focus", "dump_without_focus", &[]),

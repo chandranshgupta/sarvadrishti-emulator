@@ -103,6 +103,14 @@ impl HostNet {
         self.nat = Some(crate::nat::Nat::new(GUEST_IP));
     }
 
+    /// Controlled internet: NAT + flow rate limit + byte cap + connection log.
+    pub fn enable_controlled_nat(&mut self) {
+        self.enable_nat();
+        if let Some(n) = self.nat.as_mut() {
+            n.set_limits(crate::nat::Limits::CONTROLLED);
+        }
+    }
+
     /// NAT ke host-side events (connect done, data, DNS answers) -> guest frames.
     /// `budget` = max frames (guest RX backlog ke hisaab se).
     pub fn poll(&mut self, budget: usize) -> Vec<Vec<u8>> {

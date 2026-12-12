@@ -167,11 +167,32 @@ pub struct SerialTap {
 }
 
 /// (serial text ka tukda, milestone naam) — kernel ke asli boot messages.
-const MILESTONES: [(&str, &str); 4] = [
+/// Android ne boot poora kiya (init ka `sys.boot_completed=1` action). Boot overlay isi par hatta hai;
+/// serial console se padha jaata hai, isliye adb polling ki zaroorat nahi (wo boot me ANR deti thi).
+static BOOT_COMPLETED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Launcher sach me top par aa gaya (ya intezaar ka waqt khatam). `readywatch` set karta hai.
+static LAUNCHER_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_launcher_ready() {
+    LAUNCHER_READY.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Boot overlay hatane ki shart: boot_completed AUR launcher ready.
+pub fn android_ready() -> bool {
+    android_boot_completed() && LAUNCHER_READY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn android_boot_completed() -> bool {
+    BOOT_COMPLETED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+const MILESTONES: [(&str, &str); 5] = [
     ("Linux version", "kernel_started"),
     ("Run /init as init process", "init_started"),
     ("Freeing unused kernel", "kernel_init_done"),
     ("init: Service 'zygote'", "zygote_seen"),
+    ("processing action (sys.boot_completed=1)", "android_boot_completed"),
 ];
 
 impl SerialTap {
@@ -202,6 +223,9 @@ impl SerialTap {
                 for (i, (needle, name)) in MILESTONES.iter().enumerate() {
                     if !self.seen[i] && line.contains(needle) {
                         self.seen[i] = true;
+                        if *name == "android_boot_completed" {
+                            BOOT_COMPLETED.store(true, std::sync::atomic::Ordering::Relaxed);
+                        }
                         rec.event("milestone", name, &[("serial", V::from(line.as_str()))]);
                     }
                 }
@@ -565,6 +589,7 @@ pub fn cmd_focus(args: &[String]) -> Result<(), String> {
             }
             "--off" => command = Some(("unfocus".into(), "focus.stop")),
             "--dump" => command = Some(("focus-dump".into(), "focus.app_dump")),
+            "--filediff" => command = Some(("filediff".into(), "decoy.filediff")),
             "--apk" => {
                 i += 1;
                 let p = std::fs::canonicalize(args.get(i).ok_or("--apk needs a path")?).map_err(|e| format!("--apk: {e}"))?;

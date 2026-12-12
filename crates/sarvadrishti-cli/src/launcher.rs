@@ -64,8 +64,10 @@ fn booted(adb: &Adb) -> bool {
 
 /// `sarvadrishti boot` ke args. System disk: apni writable copy (`system.raw`) ho to wahi, warna Google
 /// ki original image copy-on-write.
-pub fn boot_args(s: &Settings, image: &Path, disks: &Path, port: u16, window: bool) -> Vec<String> {
+pub fn boot_args(s: &Settings, host: &sarvadrishti_trace::settings::HostSpec, image: &Path, disks: &Path, port: u16, window: bool) -> Vec<String> {
     let p = |x: PathBuf| x.display().to_string();
+    // Auto me is PC ke spec se; manual me settings ki values. Analysis ke minimum uske baad.
+    let (auto_vcpus, auto_mem, auto_gpu) = crate::resources::resolve(s, host);
     let mut a: Vec<String> = vec![
         "boot".into(),
         p(image.join("kernel-ranchu")),
@@ -74,26 +76,38 @@ pub fn boot_args(s: &Settings, image: &Path, disks: &Path, port: u16, window: bo
         "--gpu".into(),
         "gfxstream".into(),
         "--gpu-gl".into(),
-        s.gpu.clone(),
+        // Analysis me hamesha software graphics: host GPU library guest data parse na kare.
+        if s.is_analysis() { "swiftshader".into() } else { auto_gpu },
         "--cmdline".into(),
         CMDLINE.into(),
     ];
+    // Everyday: disks write-through (phone yaad rakhta hai). Analysis: `--disk` = copy-on-write,
+    // saare writes memory me, run ke baad gayab; asli disk files kabhi nahi badalti.
+    let disk_flag = if s.is_analysis() { "--disk" } else { "--disk-rw" };
     let system = disks.join("system.raw");
     if system.is_file() {
-        a.extend(["--disk-rw".into(), p(system)]);
+        a.extend([disk_flag.into(), p(system)]);
     } else {
         a.extend(["--disk".into(), p(image.join("system.img"))]);
     }
     for d in ["encryptionkey.raw", "userdata.raw", "cache.raw"] {
-        a.extend(["--disk-rw".into(), p(disks.join(d))]);
+        a.extend([disk_flag.into(), p(disks.join(d))]);
+    }
+    // Network: everyday = NAT (private ranges block); analysis = offline sinkhole ya controlled.
+    a.extend(["--net".into(), net_mode(s).into()]);
+    a.extend(["--memory-diet".into(), s.memory_diet.clone()]);
+    if s.is_analysis() {
+        a.push("--analysis".into());
+        // Analysis phone ek bhara hua (decoy) phone dikhna chahiye; har run ka apna random seed.
+        a.push("--decoy".into());
     }
     a.extend([
         "--adb-port".into(),
         port.to_string(),
         "--memory-mb".into(),
-        s.memory_mb.to_string(),
+        analysis_memory(s, auto_mem).to_string(),
         "--vcpus".into(),
-        s.vcpus.min(crate::smp::max_safe_vcpus()).to_string(),
+        analysis_vcpus(s, auto_vcpus).min(crate::smp::max_safe_vcpus()).to_string(),
         "--max-exits".into(),
         "9000000000000".into(),
         // Phone user ke band karne tak chale (1 hafte ki safety limit).
@@ -104,6 +118,29 @@ pub fn boot_args(s: &Settings, image: &Path, disks: &Path, port: u16, window: bo
         a.push("--window".into());
     }
     a
+}
+
+/// Analysis me software graphics + decoy persona chalte hain; 1 CPU / 2 GB par Android ne
+/// "System UI isn't responding" diya (measured 2026-12-12: load average 25, swap use, 3 ANR), 2 CPU /
+/// 3 GB par 0 ANR. Isliye analysis me kam se kam itna. Ek hi laptop par naapa gaya hai.
+pub const ANALYSIS_MIN_MEMORY_MB: u64 = 3072;
+pub const ANALYSIS_MIN_VCPUS: u32 = 2;
+
+pub fn analysis_memory(s: &Settings, mem: u64) -> u64 {
+    if s.is_analysis() { mem.max(ANALYSIS_MIN_MEMORY_MB) } else { mem }
+}
+
+pub fn analysis_vcpus(s: &Settings, vcpus: u32) -> u32 {
+    if s.is_analysis() { vcpus.max(ANALYSIS_MIN_VCPUS) } else { vcpus }
+}
+
+/// Boot ke `--net` ki value. Analysis me default offline; user `controlled` chun sakta hai.
+pub fn net_mode(s: &Settings) -> &'static str {
+    match (s.is_analysis(), s.analysis_net.as_str()) {
+        (false, _) => "nat",
+        (true, "controlled") => "controlled",
+        (true, _) => "sinkhole",
+    }
 }
 
 /// Phone background me chalu karo (agar chal nahi raha).
@@ -125,7 +162,7 @@ fn spawn_phone(s: &Settings, window: bool) -> Result<(), String> {
     let log = std::fs::File::create(s.data_dir.join("phone.log")).map_err(|e| format!("phone.log: {e}"))?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut c = Command::new(exe);
-    c.args(boot_args(s, &image, &disks, port(), window))
+    c.args(boot_args(s, &crate::resources::detect(), &image, &disks, port(), window))
         .arg("--gpu-lib-dir")
         .arg(&gfx)
         // Focus worker aur window ka APK-install adb isi SDK se dhoondhte hain.
@@ -532,6 +569,16 @@ fn host_info() -> String {
     let image = find_in_sdk(IMAGE).is_some();
     let mut j = format!("{{\"ram_gb\":{ram_gb},\"threads\":{threads},\"image_present\":{image},\"recommended\":");
     escape_into(&mut j, recommended(ram_gb, threads as u32));
+    let spec = crate::resources::detect();
+    let st = Settings::load();
+    let pick = sarvadrishti_trace::settings::auto_pick_limited(&spec, st.limit_vcpus, st.limit_memory_mb);
+    let fit = sarvadrishti_trace::settings::fit(&spec);
+    j.push_str(&format!(
+        ",\"auto\":{{\"vcpus\":{},\"memory_mb\":{},\"gpu\":\"{}\",\"gpu_hardware\":{},\"avail_mb\":{}}},\"fit\":\"{}\",\"minimum\":{{\"vcpus\":{},\"memory_mb\":{}}},\"ideal\":{{\"vcpus\":{},\"memory_mb\":{}}}",
+        pick.vcpus, pick.memory_mb, pick.gpu, spec.gpu_hardware, spec.avail_mb, fit,
+        sarvadrishti_trace::settings::MIN_PHONE_VCPUS, sarvadrishti_trace::settings::AUTO_MIN_MEMORY_MB,
+        sarvadrishti_trace::settings::IDEAL_PHONE_VCPUS, sarvadrishti_trace::settings::IDEAL_PHONE_MB
+    ));
     j.push_str(",\"suggested_data_dir\":");
     escape_into(&mut j, &suggested.display().to_string());
     j.push_str(",\"existing_phone\":");
@@ -729,16 +776,58 @@ mod tests {
         assert_eq!(suggest_data_dir(&d[..1], "C:", Path::new("fb")), PathBuf::from("fb"));
     }
 
+    fn test_host() -> sarvadrishti_trace::settings::HostSpec {
+        sarvadrishti_trace::settings::HostSpec { threads: 12, total_mb: 16_384, avail_mb: 10_240, gpu_hardware: true }
+    }
+
+    #[test]
+    fn auto_resources_follow_the_host_and_manual_ignores_it() {
+        let dir = std::env::temp_dir().join(format!("sarvadrishti-auto-args-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let auto = Settings { resources: "auto".into(), memory_mb: 1024, vcpus: 1, gpu: "angle".into(), ..Default::default() };
+        let strong = boot_args(&auto, &test_host(), Path::new("img"), &dir, 5556, false).join(" ");
+        assert!(strong.contains("--memory-mb 3072") && strong.contains("--gpu-gl host"), "{strong}");
+        assert!(strong.contains(&format!("--vcpus {}", 4.min(crate::smp::max_safe_vcpus()))), "{strong}");
+        let weak_host = sarvadrishti_trace::settings::HostSpec { threads: 2, total_mb: 4096, avail_mb: 3000, gpu_hardware: false };
+        let weak = boot_args(&auto, &weak_host, Path::new("img"), &dir, 5556, false).join(" ");
+        assert!(weak.contains("--memory-mb 2048") && weak.contains("--gpu-gl swiftshader") && weak.contains("--vcpus 1"), "{weak}");
+        let manual = Settings { resources: "manual".into(), ..auto };
+        let m = boot_args(&manual, &test_host(), Path::new("img"), &dir, 5556, false).join(" ");
+        assert!(m.contains("--memory-mb 1024") && m.contains("--gpu-gl angle") && m.contains("--vcpus 1"), "{m}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn analysis_mode_forces_offline_software_graphics_and_throwaway_disks() {
+        let dir = std::env::temp_dir().join(format!("sarvadrishti-analysis-args-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("system.raw"), b"x").unwrap();
+        let s = Settings { mode: "analysis".into(), gpu: "host".into(), resources: "manual".into(), ..Default::default() };
+        let a = boot_args(&s, &test_host(), Path::new("img"), &dir, 5556, false).join(" ");
+        assert!(a.contains("--gpu-gl swiftshader") && !a.contains("--gpu-gl host"), "{a}");
+        assert!(!a.contains("--disk-rw"), "analysis me koi disk write-through nahi: {a}");
+        assert!(a.contains("--net sinkhole") && a.contains("--analysis"), "{a}");
+        // Settings me 2 GB / 1 CPU hone par bhi analysis kam se kam 3 GB / 2 CPU leta hai (ANR se bachne ko).
+        assert!(a.contains("--memory-mb 3072"), "{a}");
+        assert!(a.contains(&format!("--vcpus {}", 2.min(crate::smp::max_safe_vcpus()))), "{a}");
+        let c = Settings { analysis_net: "controlled".into(), ..s.clone() };
+        assert!(boot_args(&c, &test_host(), Path::new("img"), &dir, 5556, false).join(" ").contains("--net controlled"));
+        let e = Settings { resources: "manual".into(), ..Default::default() };
+        let a = boot_args(&e, &test_host(), Path::new("img"), &dir, 5556, false).join(" ");
+        assert!(a.contains("--disk-rw") && a.contains("--net nat") && !a.contains("--analysis"), "{a}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn boot_args_follow_settings_and_prefer_the_private_system_copy() {
         let dir = std::env::temp_dir().join(format!("sarvadrishti-boot-args-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let s = Settings { memory_mb: 3072, gpu: "swiftshader".into(), ..Default::default() };
-        let a = boot_args(&s, Path::new("img"), &dir, 5556, true).join(" ");
+        let s = Settings { memory_mb: 3072, gpu: "swiftshader".into(), resources: "manual".into(), ..Default::default() };
+        let a = boot_args(&s, &test_host(), Path::new("img"), &dir, 5556, true).join(" ");
         assert!(a.contains("--memory-mb 3072") && a.contains("--gpu-gl swiftshader") && a.ends_with("--window"));
         assert!(a.contains("system.img") && !a.contains("system.raw"));
         std::fs::write(dir.join("system.raw"), b"x").unwrap();
-        assert!(boot_args(&s, Path::new("img"), &dir, 5556, false).join(" ").contains("system.raw"));
+        assert!(boot_args(&s, &test_host(), Path::new("img"), &dir, 5556, false).join(" ").contains("system.raw"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

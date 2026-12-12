@@ -153,9 +153,38 @@
 
 <div id="settings-form">
   <div id="pcline" class="muted"></div>
-  <h2>Profile</h2>
-  <div id="presets" class="presets"></div>
+  <h2>Mode</h2>
   <div class="fields">
+    <label for="s-mode">Phone mode</label>
+    <div>
+      <select id="s-mode"><option value="everyday">Everyday: normal phone, remembers everything</option><option value="analysis">Analysis: isolated phone for suspicious apps</option></select>
+      <div id="modenote" class="muted"></div>
+    </div>
+    <label for="s-anet" id="s-anet-label">Analysis network</label>
+    <select id="s-anet"><option value="offline">Offline: nothing leaves the phone (recommended)</option><option value="controlled">Controlled internet: rate-limited, every connection logged</option></select>
+  </div>
+  <h2>Profile</h2>
+  <div class="fields">
+    <label for="s-res">Resources</label>
+    <div>
+      <select id="s-res"><option value="auto">Auto: fit this PC every time the phone starts (recommended)</option><option value="manual">Manual: choose memory, CPUs and graphics</option></select>
+      <div id="autonote" class="muted"></div>
+    </div>
+    <label for="s-lcpu" id="s-limit-label">Use at most</label>
+    <div class="row" id="s-limit">
+      <select id="s-lcpu" aria-label="Most CPUs the phone may use"><option value="0">No CPU limit</option><option value="1">1 CPU</option><option value="2">2 CPUs</option><option value="3">3 CPUs</option><option value="4">4 CPUs</option></select>
+      <select id="s-lmem" aria-label="Most memory the phone may use"><option value="0">No memory limit</option><option value="2048">2 GB</option><option value="2560">2.5 GB</option><option value="3072">3 GB</option></select>
+    </div>
+    <label for="s-diet">Memory use</label>
+    <div>
+      <select id="s-diet"><option value="auto">Give memory back to Windows when your PC is short (recommended)</option><option value="always">Always keep the phone's footprint small</option><option value="off">Off: let the phone hold what it touches</option></select>
+      <div class="muted">Lowers what the phone holds in memory while it is idle. It does not change the phone's size.</div>
+    </div>
+    <label>Requirements</label>
+    <div id="reqnote" class="muted"></div>
+  </div>
+  <div id="presets" class="presets"></div>
+  <div class="fields" id="manualfields">
     <label for="s-mem">Phone memory</label>
     <select id="s-mem"><option value="1536">1.5 GB</option><option value="2048">2 GB</option><option value="2560">2.5 GB</option><option value="3072">3 GB (most)</option></select>
     <label for="s-cpu">Phone CPUs</label>

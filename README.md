@@ -42,6 +42,73 @@
 
 ![Component setup: every download with its source, size, licence and test status](docs/screenshots/control-center-components.png)
 
+## The story behind it
+
+[Why I picked this problem](#why-i-picked-this-problem) ·
+[What the work needed](#what-the-work-needed) ·
+[Approach and trade-offs](#approach-and-trade-offs) ·
+[Decisions I made](#decisions-i-made) ·
+[What changed after testing](#what-changed-after-testing)
+
+### Why I picked this problem
+
+I was doing Android dynamic analysis. Some malware checks whether it is running in an emulator by
+reading `build.prop`, and behaves differently when it finds one. I wanted to change those values, and
+the standard Android emulator does not let you. I tried a Magisk module and it did not work. The free
+version of Genymotion has no root, so that was out too.
+
+Once my automated dynamic analysis was finished, I turned to this problem: build a free, public
+emulator that allows it, with all the features in one place.
+
+### What the work needed
+
+- **Root and a writable system**, so `build.prop` can be edited by hand.
+- **Seeing everything from outside the phone**: network traffic, DNS lookups and memory, in a place
+  the app cannot reach.
+- **x86 and ARM apps**, because samples come as both.
+- **One app at a time**, so its traffic and memory are not mixed with the rest.
+- **Safe to run hostile apps**: offline by default, a throwaway disk, and no way to the home network.
+- **Free, and easy for other people to set up**, not just on my machine.
+
+### Approach and trade-offs
+
+I wrote the virtual machine myself, in Rust, on the Windows Hypervisor Platform, instead of patching an
+existing emulator. That way the device, its properties and what leaves it are all ours to change.
+
+The costs, plainly:
+
+- **Windows only.** Android 13 only for now; swappable versions are in development.
+- **It reuses Google's graphics libraries**, which are downloaded and checked, not bundled.
+- **A 2 GB phone is the smallest that works.** I tested 1 GB, 768 MB and 512 MB; none were usable.
+- **ARM apps need a third-party translator** that is optional and never bundled.
+- **No independent security audit yet.**
+
+### Decisions I made
+
+- **Open source, Apache-2.0, with credit.** Use it freely, just say where it came from.
+- **Nothing proprietary ships in the repository.** Every download is asked about first and checked
+  against a pinned checksum.
+- **Analysis mode is offline by default**, with a decoy phone of made-up contacts and bait files, and a
+  detector that shows which bait left the phone.
+- **Only measured numbers.** The benchmarks include the runs where Google's emulator was faster.
+
+### What changed after testing
+
+- **Memory figures were wrong and are corrected.** The "4.5 GB" number came from a 3 GB phone. A 2 GB
+  phone holds about 2.7 GB after boot; the memory diet brings the idle figure down to roughly
+  0.2 to 0.6 GB.
+- **"System UI isn't responding" was tracked down.** Software graphics on 1 CPU and 2 GB caused it, so
+  Analysis mode now uses at least 2 CPUs and 3 GB. A launcher check that made System UI freeze was
+  replaced with a lighter one.
+- **The guest could reach the home network.** Private address ranges are now blocked in every mode.
+- **Chrome now runs.** It failed during graphics start-up until the Android version was passed to the
+  graphics library.
+- **Android's own start-up screens no longer show.** "Pixel is starting" and the Google logo used to
+  appear between the boot animation and the home screen. Android reports boot done up to 16 s before
+  the home screen is really up, so a branded animated screen now stays until the launcher is on screen
+  (measured: boot done at 47.9 s, launcher at 53.7 s, screen handed over at 54.3 s).
+- **The project was renamed** from xavd to Sarvadrishti, so the name says what it does.
+
 ## For everyday users and for analysts
 
 **Just want to use Android apps on your PC?** Double-click `Sarvadrishti.bat`, press Install once, then
@@ -54,7 +121,8 @@ APK on the window to install it.
 want. **It runs on a single CPU core:** in testing it booted 10 out of 10 times limited to one core
 (about 74 s), and in a one-core comparison run Settings opened in about 1.0 s against 4.6 s on
 Google's emulator (which booted faster there, 63 s). The
-phone uses up to about 4.5 GB of your PC's memory, so 8 GB of RAM or more is recommended. It has
+phone holds about its own size plus 0.5 GB of your PC's memory while it starts and settles, and
+the memory diet gives most of that back when idle (measured below), so 8 GB of RAM or more is recommended. It has
 **not yet been tested on low-end hardware**; reports are welcome.
 
 ## Built for Android malware analysis
@@ -111,6 +179,63 @@ Most emulators give you a phone. This one gives you the phone **and everything h
 - **A Control Center** that sets up the phone for your PC, lists your apps, and shows all of the above
   live.
 - **Lean by default.** Nothing large is written to disk unless you ask; you choose the drive.
+
+## What it uses: measured results
+
+All numbers are from one laptop (ASUS TUF F15, i5-11400H, 12 threads, 16 GB, Windows 10) and were
+measured with Windows' own counters on the emulator process. Nothing here is estimated.
+
+**While it runs** (Auto picked a 2 GB phone, 2 CPUs and the host graphics card):
+
+| Phone state | Host CPU | GPU | Memory held in RAM |
+|---|---|---|---|
+| Idle at the home screen | 0.22 cores (1.8% of 12 threads) | 0% busy, 156 MB graphics memory | 130 MB |
+| Scrolling and opening apps | 1.04 cores (8.6%) | 12% busy on average, 23% at peak | 214 MB |
+| Starting up (the memory diet waits until Android is ready) | not measured | not measured | up to about 2.7 GB |
+
+**Memory, with and without the memory diet** (idle, after boot):
+
+| Phone | Without diet | With diet | Reserved by Windows |
+|---|---|---|---|
+| 2 GB | 2.7 GB | 0.2 to 0.6 GB | about 3.2 GB |
+| 3 GB | 3.6 GB | not measured | about 4.1 GB |
+
+The diet hands the emulator's unused pages back to Windows. It does not shrink what Windows reserves
+for the phone, and it can write to the Windows page file.
+
+**What Auto picked on this laptop at different moments** (it reads free memory each time the phone starts):
+
+| Free memory at start | CPUs | Memory | Graphics |
+|---|---|---|---|
+| 6.3 GB | 4 | 3 GB | your graphics card |
+| 5.2 GB | 2 | 2.5 GB | your graphics card |
+| 4.6 GB | 2 | 2 GB | your graphics card |
+| 2.3 GB | 1 | 2 GB | your graphics card |
+
+**How small can the phone be?** Smaller than 2 GB failed on this Android image:
+
+| Phone memory | Result |
+|---|---|
+| 2 GB | boots, no "not responding" errors |
+| 1 GB | boots, 6 errors and 5 apps killed |
+| 768 MB | boots, 15 errors, unusable |
+| 512 MB | did not finish booting in 5 minutes |
+
+## What PC do you need?
+
+| | Phone | Your PC |
+|---|---|---|
+| **Minimum** (what we tested) | 1 CPU, 2 GB. Smaller phones failed: 1 GB gave repeated "not responding" errors, 768 MB was unusable, 512 MB did not boot | Windows 10 or 11, 64-bit, with Windows Hypervisor Platform on; about 2.7 GB held right after boot, then roughly 0.3 to 0.6 GB when idle with the memory diet |
+| **Ideal** (the most Auto will use) | 4 CPUs, 3 GB | 8+ threads and 6 GB+ free memory, plus a graphics card |
+
+- **Auto** (the default) picks CPUs, memory and graphics from your PC each time the phone starts,
+  and keeps some for Windows. You can set "use at most" limits, or switch to **Manual** and choose
+  exact numbers. The Control Center shows how your PC compares to the minimum and ideal.
+- **Memory diet** (on by default when your PC is short of memory): the emulator hands its unused pages back to Windows. A 2 GB phone held 2.7 GB without it and 0.3 to 0.6 GB idle with it. Windows still reserves the phone's full size (about 3.2 GB for a 2 GB phone), and the diet can write to the Windows page file.
+- Auto decides **once, at start**. It does not resize a running phone.
+- 3 GB is the current ceiling for phone memory, however much RAM your PC has.
+- **Analysis mode** always uses at least 2 CPUs and 3 GB, because it ran badly below that.
+- All numbers come from one laptop (12 threads, 16 GB). PCs below the minimum are untested.
 
 ## Quick start
 
