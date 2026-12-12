@@ -570,6 +570,8 @@ fn host_info() -> String {
     let mut j = format!("{{\"ram_gb\":{ram_gb},\"threads\":{threads},\"image_present\":{image},\"recommended\":");
     escape_into(&mut j, recommended(ram_gb, threads as u32));
     let spec = crate::resources::detect();
+    // Windows Hypervisor Platform chalu hai? (halka capability query; phone start hone se pehle hi pata chale)
+    let hv = sarvadrishti_hv::hypervisor_present().unwrap_or(false);
     let st = Settings::load();
     let pick = sarvadrishti_trace::settings::auto_pick_limited(&spec, st.limit_vcpus, st.limit_memory_mb);
     let fit = sarvadrishti_trace::settings::fit(&spec);
@@ -579,6 +581,7 @@ fn host_info() -> String {
         sarvadrishti_trace::settings::MIN_PHONE_VCPUS, sarvadrishti_trace::settings::AUTO_MIN_MEMORY_MB,
         sarvadrishti_trace::settings::IDEAL_PHONE_VCPUS, sarvadrishti_trace::settings::IDEAL_PHONE_MB
     ));
+    j.push_str(&format!(",\"hypervisor\":{hv}"));
     j.push_str(",\"suggested_data_dir\":");
     escape_into(&mut j, &suggested.display().to_string());
     j.push_str(",\"existing_phone\":");

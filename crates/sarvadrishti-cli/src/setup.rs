@@ -268,6 +268,9 @@ fn install_arm(s: &Settings, zip: &Path) -> Result<(), String> {
         .arg("--install")
         .arg(zip)
         .env("SARVADRISHTI_NO_RESTART", "1")
+        // Zip se nikala hua folder repo jaisa nahi hota: script ko asli disks folder aur engine batao.
+        .env("SARVADRISHTI_DISKS", s.disks())
+        .env("SARVADRISHTI_BIN", std::env::current_exe().map_err(|e| e.to_string())?)
         .env("ANDROID_SDK_ROOT", sdk)
         .env("SARVADRISHTI_ADB_PORT", launcher::port().to_string());
     let out = run_with_timeout(c, None, 900)?;

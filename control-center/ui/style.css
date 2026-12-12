@@ -39,6 +39,10 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.015em; margin: 16px 0 10px; line-height: 1.2; }
 h2 { font-size: .98rem; font-weight: 600; margin: 20px 0 8px; }
 .muted { color: var(--muted); }
+/* `hidden` attribute ko hamesha jeetne do: grid/flex wale rules ise override kar dete the (Auto me manual rows dikh rahi thin). */
+[hidden] { display: none !important; }
+.hvwarn { margin: 10px 16px 0; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 10px; color: var(--warn); font-size: 13px; line-height: 1.45; }
+.hvwarn code { user-select: all; }
 .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
 
 /* Icons: SVG mask, rang currentColor se */

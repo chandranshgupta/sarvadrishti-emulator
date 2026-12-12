@@ -77,7 +77,21 @@ function paintChoices() {
   else { note.textContent = drive ? GB(drive.free_bytes) + ' GB free on ' + drive.root : ''; note.className = 'muted'; }
 }
 
+// Windows Hypervisor Platform band ho to phone start hi nahi hoga: saaf bhasha me fix batao.
+function paintHv(info) {
+  const hv = $('hvwarn');
+  if (info && info.hypervisor === false) {
+    hv.replaceChildren(
+      'Windows Hypervisor Platform is switched off, so the phone cannot start. Open PowerShell as administrator, run ',
+      h('code', {}, 'dism /online /enable-feature /featurename:HypervisorPlatform /all'),
+      ', then restart your PC. Virtualization must also be on in the BIOS.',
+    );
+    hv.hidden = false;
+  } else { hv.hidden = true; }
+}
+
 function paintHost() {
+  paintHv(host);
   $('pcline').textContent = `Your PC: ${host.ram_gb} GB RAM, ${host.threads} CPU threads.` + (host.image_present ? '' : ' Android image not found: install it under Settings, Components.');
   const names = { low: ['Low', 'Lightest on your PC'], balanced: ['Balanced', 'Smooth for daily use'], max: ['Max', 'More CPUs for heavy apps'] };
   $('presets').replaceChildren(...host.presets.map((p) => h('button', {
@@ -143,6 +157,8 @@ $('s-unassoc').addEventListener('click', () => assoc(true));
   const s = await invoke('get_settings');
   if (!s.setup_done) { $('wizard').hidden = false; mount('wizard-mount'); await loadSettings(); }
   else mount('settings-mount');
+  // Har start par: hypervisor band ho to turant banner (settings kholne ka intezaar nahi).
+  invoke('host_info').then(paintHv).catch(() => {});
 })();
 
 // ---------- components (marketplace) ----------

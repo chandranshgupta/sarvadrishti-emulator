@@ -53,9 +53,15 @@
 ### Why I picked this problem
 
 I was doing Android dynamic analysis. Some malware checks whether it is running in an emulator by
-reading `build.prop`, and behaves differently when it finds one. I wanted to change those values, and
-the standard Android emulator does not let you. I tried a Magisk module and it did not work. The free
-version of Genymotion has no root, so that was out too.
+reading `build.prop`, and behaves differently when it finds one. I wanted to change those values and
+could not get it working. The Play Store images I was using are production builds, and
+[Google's documentation](https://developer.android.com/studio/run/managing-avds) says you cannot get root
+on them. I tried a Magisk module and it did not work. In the free version of Genymotion the root
+toggle was there but greyed out, so I could not turn it on.
+
+This describes what I ran into, not what is impossible. Google's emulator can make the system writable on
+other image types (`-writable-system`, then `adb remount`, see
+[the emulator command-line docs](https://developer.android.com/studio/run/emulator-commandline)).
 
 Once my automated dynamic analysis was finished, I turned to this problem: build a free, public
 emulator that allows it, with all the features in one place.
