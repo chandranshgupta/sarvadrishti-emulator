@@ -131,7 +131,7 @@
   .nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; font-weight: 500; }
   .nav-links a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); transition: color 0.15s ease; }
   .nav-links a:hover { color: var(--text); text-decoration: none; }
-  .nav-links svg, .btn svg, .tab-btn svg, .copy-pill svg, .copy-btn svg, .exe-links svg, .foot-links svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .nav-links svg, .btn svg, .tab-btn svg, .copy-pill svg, .copy-btn svg, .foot-links svg { width: 15px; height: 15px; flex-shrink: 0; }
 
   .icon-btn {
     width: 40px;
@@ -241,14 +241,6 @@
     transition: border-color 0.15s ease, color 0.15s ease;
   }
   .copy-pill:hover { border-color: var(--accent); color: var(--accent); }
-  .exe-links {
-    margin-top: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    font: 500 12.5px/1.4 var(--mono);
-  }
-  .exe-links a { display: inline-flex; align-items: center; gap: 4px; }
 
   /* Showcase */
   .showcase {
@@ -351,7 +343,7 @@
   .bars-key { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; margin-bottom: 16px; flex-wrap: wrap; }
   .bars-key span { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
   .k-s { background: var(--accent); } .k-a { background: var(--muted); opacity: .55; margin-left: 12px; }
-  .bar-row { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+  .bar-row { display: grid; grid-template-columns: 210px 1fr; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); }
   .bar-name { grid-row: span 2; font-size: .9rem; color: var(--muted); }
   .bar-track { display: flex; align-items: center; gap: 10px; min-height: 22px; }
   .bar-track b { font-family: var(--mono); font-size: .82rem; font-weight: 600; }
@@ -666,20 +658,6 @@
             Copy SHA-256
           </button>
         </div>
-        <div class="exe-links">
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-control-center.exe">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
-            sarvadrishti-control-center.exe
-          </a>
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti.exe">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
-            sarvadrishti.exe
-          </a>
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-open.exe">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
-            sarvadrishti-open.exe
-          </a>
-        </div>
       </div>
 
       <div class="showcase" aria-label="Control Center preview">
@@ -814,25 +792,25 @@
 
     <section id="benchmarks" class="block">
       <div class="sec-head">
-        <h2>2–4× faster app launch than Google's emulator</h2>
-        <p>CPU-matched benchmark on the same Android 13 image, guest CPUs, and host cores (median of 3 runs, software rendering).</p>
+        <h2>Sarvadrishti opens the Settings app 2 to 4 times faster than the Google emulator</h2>
+        <p>The test used the same Android 13 image, the same number of phone CPUs and the same number of PC cores for each emulator. Each result is the median of 3 runs. Both emulators used software rendering. In 2 of the 5 tests, the Google emulator booted faster.</p>
       </div>
-      <figure class="bars" aria-label="Time to open Settings, Sarvadrishti against Google's emulator">
-        <figcaption>Time to open Settings (shorter is better)</figcaption>
-        <div class="bars-key"><span class="k-s"></span>Sarvadrishti <span class="k-a"></span>Google's emulator</div>
-        <div class="bar-row"><span class="bar-name">2 vCPU on 2 cores</span>
+      <figure class="bars" aria-label="Time to open Settings: Sarvadrishti and the Google emulator">
+        <figcaption>Time to open Settings (a shorter time is better)</figcaption>
+        <div class="bars-key"><span class="k-s"></span>Sarvadrishti <span class="k-a"></span>Google emulator</div>
+        <div class="bar-row"><span class="bar-name">2 phone CPUs, 2 PC cores</span>
           <div class="bar-track"><i class="bar s" style="--w:27.4%"></i><b>1.96 s</b></div>
           <div class="bar-track"><i class="bar a" style="--w:100.0%"></i><b>7.15 s</b></div></div>
-        <div class="bar-row"><span class="bar-name">2 on 4</span>
+        <div class="bar-row"><span class="bar-name">2 phone CPUs, 4 PC cores</span>
           <div class="bar-track"><i class="bar s" style="--w:23.6%"></i><b>1.69 s</b></div>
           <div class="bar-track"><i class="bar a" style="--w:73.6%"></i><b>5.26 s</b></div></div>
-        <div class="bar-row"><span class="bar-name">2 on 6</span>
+        <div class="bar-row"><span class="bar-name">2 phone CPUs, 6 PC cores</span>
           <div class="bar-track"><i class="bar s" style="--w:22.2%"></i><b>1.59 s</b></div>
           <div class="bar-track"><i class="bar a" style="--w:81.5%"></i><b>5.83 s</b></div></div>
-        <div class="bar-row"><span class="bar-name">4 on 4</span>
+        <div class="bar-row"><span class="bar-name">4 phone CPUs, 4 PC cores</span>
           <div class="bar-track"><i class="bar s" style="--w:16.9%"></i><b>1.21 s</b></div>
           <div class="bar-track"><i class="bar a" style="--w:46.6%"></i><b>3.33 s</b></div></div>
-        <div class="bar-row"><span class="bar-name">4 on 6</span>
+        <div class="bar-row"><span class="bar-name">4 phone CPUs, 6 PC cores</span>
           <div class="bar-track"><i class="bar s" style="--w:15.1%"></i><b>1.08 s</b></div>
           <div class="bar-track"><i class="bar a" style="--w:34.7%"></i><b>2.48 s</b></div></div>
       </figure>
@@ -840,11 +818,11 @@
         <table class="bench">
           <thead>
             <tr>
-              <th>Guest vCPUs / Host cores</th>
-              <th>Boot (Sarvadrishti)</th>
-              <th>Boot (AVD)</th>
-              <th>Open Settings (Sarvadrishti)</th>
-              <th>Open Settings (AVD)</th>
+              <th>Phone CPUs / PC cores</th>
+              <th>Boot time (Sarvadrishti)</th>
+              <th>Boot time (Google emulator)</th>
+              <th>Settings open time (Sarvadrishti)</th>
+              <th>Settings open time (Google emulator)</th>
             </tr>
           </thead>
           <tbody>
@@ -886,99 +864,79 @@
           </tbody>
         </table>
         <div class="bench-foot">
-          <span>With GPU rendering enabled, boot on the same i5-11400H laptop took 34–65 s.</span>
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/blob/main/docs/benchmark-report.md" target="_blank" rel="noopener">Full 72-row benchmark report</a>
+          <span>With GPU rendering on, the boot time on the same i5-11400H laptop was 34 to 65 s.</span>
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/blob/main/docs/benchmark-report.md" target="_blank" rel="noopener">Read the full benchmark report (72 rows)</a>
         </div>
       </div>
     </section>
 
     <section id="resources" class="block">
       <div class="sec-head">
-        <h2>What it uses on your PC</h2>
-        <p>Measured with Windows' own counters on one laptop (i5-11400H, 12 threads, 16 GB). Auto picks the phone's CPUs, memory and graphics from your PC every time it starts, and a memory diet hands unused memory back to Windows.</p>
+        <h2>What Sarvadrishti uses on your PC</h2>
+        <p>These results come from one laptop (i5-11400H, 12 threads, 16 GB of RAM). Windows counters gave the values. Auto mode selects the CPUs, the memory and the graphics for the phone each time the phone starts. The memory diet gives unused memory back to Windows.</p>
       </div>
-        <h3>While it runs (2 GB phone, 2 CPUs, your graphics card)</h3>
-        <div class="table-wrap">
-          <table class="bench">
-            <thead><tr><th>Phone state</th><th>Host CPU</th><th>GPU</th><th>Memory held</th></tr></thead>
-            <tbody>
-            <tr><td class="num">Idle at the home screen</td><td class="num">0.22 cores (1.8%)</td><td class="num">0% busy, 156 MB</td><td class="num">130 MB</td></tr>
-            <tr><td class="num">Scrolling and opening apps</td><td class="num">1.04 cores (8.6%)</td><td class="num">12% busy, 23% peak</td><td class="num">214 MB</td></tr>
-            <tr><td class="num">Starting up</td><td class="num">not measured</td><td class="num">not measured</td><td class="num">up to 2.7 GB</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <h3>Memory with and without the diet (idle)</h3>
-        <div class="table-wrap">
-          <table class="bench">
-            <thead><tr><th>Phone</th><th>Without diet</th><th>With diet</th><th>Reserved by Windows</th></tr></thead>
-            <tbody>
-            <tr><td class="num">2 GB</td><td class="num">2.7 GB</td><td class="num">0.2 to 0.6 GB</td><td class="num">about 3.2 GB</td></tr>
-            <tr><td class="num">3 GB</td><td class="num">3.6 GB</td><td class="num">not measured</td><td class="num">about 4.1 GB</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <h3>What Auto picked at different moments</h3>
-        <div class="table-wrap">
-          <table class="bench">
-            <thead><tr><th>Free memory at start</th><th>CPUs</th><th>Memory</th><th>Graphics</th></tr></thead>
-            <tbody>
-            <tr><td class="num">6.3 GB</td><td class="num">4</td><td class="num">3 GB</td><td class="num">your graphics card</td></tr>
-            <tr><td class="num">5.2 GB</td><td class="num">2</td><td class="num">2.5 GB</td><td class="num">your graphics card</td></tr>
-            <tr><td class="num">4.6 GB</td><td class="num">2</td><td class="num">2 GB</td><td class="num">your graphics card</td></tr>
-            <tr><td class="num">2.3 GB</td><td class="num">1</td><td class="num">2 GB</td><td class="num">your graphics card</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <h3>How small can the phone be?</h3>
-        <div class="table-wrap">
-          <table class="bench">
-            <thead><tr><th>Phone memory</th><th>Result</th></tr></thead>
-            <tbody>
-            <tr><td class="num">2 GB</td><td class="num">boots, no "not responding" errors</td></tr>
-            <tr><td class="num">1 GB</td><td class="num">boots, 6 errors and 5 apps killed</td></tr>
-            <tr><td class="num">768 MB</td><td class="num">boots, 15 errors, unusable</td></tr>
-            <tr><td class="num">512 MB</td><td class="num">did not finish booting in 5 minutes</td></tr>
-            </tbody>
-          </table>
-        </div>
-      <p class="muted">Auto never goes below 2 GB or above 4 CPUs and 3 GB, and you can set your own limits or choose exact numbers. It decides once, at start. Windows still reserves the phone's full size, and the diet can write to the Windows page file. PCs below the minimum are untested.</p>
+      <h3>Use while the phone runs (2 GB phone, 2 CPUs, the graphics card of the PC)</h3>
+      <div class="table-wrap"><table class="bench"><thead><tr><th>Phone state</th><th>CPU use</th><th>GPU use</th><th>Memory in RAM</th></tr></thead><tbody>
+        <tr><td>The phone is idle at the home screen</td><td>0.22 cores (1.8%)</td><td>0% busy. 156 MB of graphics memory.</td><td>130 MB</td></tr>
+        <tr><td>You scroll and open apps</td><td>1.04 cores (8.6%)</td><td>12% busy. 23% at the peak.</td><td>214 MB</td></tr>
+        <tr><td>The phone starts</td><td>Not measured</td><td>Not measured</td><td>Up to 2.7 GB</td></tr>
+      </tbody></table></div>
+      <h3>Memory use with and without the memory diet (the phone is idle)</h3>
+      <div class="table-wrap"><table class="bench"><thead><tr><th>Phone</th><th>Without the diet</th><th>With the diet</th><th>Windows keeps in reserve</th></tr></thead><tbody>
+        <tr><td>2 GB</td><td>2.7 GB</td><td>0.2 to 0.6 GB</td><td>About 3.2 GB</td></tr>
+        <tr><td>3 GB</td><td>3.6 GB</td><td>Not measured</td><td>About 4.1 GB</td></tr>
+      </tbody></table></div>
+      <h3>What Auto mode selected at different times</h3>
+      <div class="table-wrap"><table class="bench"><thead><tr><th>Free memory at start</th><th>CPUs</th><th>Memory</th><th>Graphics</th></tr></thead><tbody>
+        <tr><td>6.3 GB</td><td>4</td><td>3 GB</td><td>Graphics card</td></tr>
+        <tr><td>5.2 GB</td><td>2</td><td>2.5 GB</td><td>Graphics card</td></tr>
+        <tr><td>4.6 GB</td><td>2</td><td>2 GB</td><td>Graphics card</td></tr>
+        <tr><td>2.3 GB</td><td>1</td><td>2 GB</td><td>Graphics card</td></tr>
+      </tbody></table></div>
+      <h3>The smallest phone that works</h3>
+      <div class="table-wrap"><table class="bench"><thead><tr><th>Phone memory</th><th>Result</th></tr></thead><tbody>
+        <tr><td>2 GB</td><td>The phone starts. There are no "not responding" errors.</td></tr>
+        <tr><td>1 GB</td><td>The phone starts. There are 6 errors. Android stops 5 apps.</td></tr>
+        <tr><td>768 MB</td><td>The phone starts. There are 15 errors. You cannot use the phone.</td></tr>
+        <tr><td>512 MB</td><td>The phone did not finish the start in 5 minutes.</td></tr>
+      </tbody></table></div>
+      <p class="muted">Auto mode does not select less than 2 GB. Auto mode does not select more than 4 CPUs or 3 GB. You can set your own limits or select exact values. Auto mode makes its selection 1 time, at the start. Windows keeps the full size of the phone in reserve. The memory diet can write data to the Windows page file. We did not test PCs below the minimum.</p>
     </section>
 
     <section id="compare" class="block">
       <div class="sec-head">
-        <h2>How it compares</h2>
-        <p>Measured on the same laptop for Google's emulator, and published by each vendor for the rest, with a source on every figure. "Not found" means I looked and could not find an official page.</p>
+        <h2>Comparison with other emulators</h2>
+        <p>We measured the Google emulator on the same laptop. For the other emulators, the figures come from the vendors. Each figure has a source. "No official page found" means that we looked and did not find an official page.</p>
       </div>
-      <h3>Measured here: Sarvadrishti against Google's Android Emulator</h3>
-      <p class="muted">Same laptop (i5-11400H, 12 threads, 16 GB), same Android 13 Google APIs x86_64 image, 2 GB, 2 CPUs, host graphics card, a window, cold boot. Google's emulator 37.1.11. One run each, measured with Windows' own counters; Sarvadrishti was measured with its memory diet on. Google's emulator boots faster and used less GPU here.</p>
+      <h3>Measured here: Sarvadrishti and the Google Android Emulator</h3>
+      <p class="muted">The test used the same laptop (i5-11400H, 12 threads, 16 GB of RAM) and the same Android 13 Google APIs x86_64 image. The phone had 2 GB of memory and 2 CPUs. It used the graphics card of the PC and a window. Each emulator did a cold start. The Google emulator was version 37.1.11. Each test ran 1 time. Windows counters gave the values. Sarvadrishti ran with the memory diet on. In this test, the Google emulator started faster and used less GPU.</p>
       <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Measure</th><th>Sarvadrishti</th><th>Google Android Emulator</th></tr></thead><tbody>
-        <tr><td>Boot to home screen</td><td>47.9 s to boot done, launcher up at 53.7 s</td><td>40 s (its own log: 42.7 s)</td></tr>
-        <tr><td>CPU, idle at home screen</td><td>0.22 cores (1.8% of 12 threads)</td><td>2.04 cores (17.0%)</td></tr>
-        <tr><td>CPU, scrolling and opening apps</td><td>1.04 cores (8.6%)</td><td>2.00 cores (16.6%)</td></tr>
-        <tr><td>GPU busy, idle</td><td>0%</td><td>5.8% average</td></tr>
-        <tr><td>GPU busy, scrolling</td><td>12.4% average, 23.2% peak</td><td>5.3% average, 8.7% peak</td></tr>
-        <tr><td>GPU memory, idle</td><td>156 MB dedicated + 121 MB shared</td><td>479 MB dedicated + 142 MB shared</td></tr>
-        <tr><td>Memory held in RAM, idle</td><td>130 MB with the memory diet (about 2.7 GB without it)</td><td>2,886 MB</td></tr>
-        <tr><td>Memory held in RAM, scrolling</td><td>214 MB with the diet</td><td>2,942 MB</td></tr>
-        <tr><td>Memory reserved by Windows</td><td>about 3.2 GB</td><td>4.2 GB idle, 4.4 GB scrolling</td></tr>
+        <tr><td>Time to the home screen</td><td>47.9 s to the end of the boot. 53.7 s to the launcher.</td><td>40 s (the log of the emulator shows 42.7 s)</td></tr>
+        <tr><td>CPU use, idle at the home screen</td><td>0.22 cores (1.8% of 12 threads)</td><td>2.04 cores (17.0%)</td></tr>
+        <tr><td>CPU use, scrolling and opening apps</td><td>1.04 cores (8.6%)</td><td>2.00 cores (16.6%)</td></tr>
+        <tr><td>GPU use, idle</td><td>0%</td><td>5.8% on average</td></tr>
+        <tr><td>GPU use, scrolling</td><td>12.4% on average. 23.2% at the peak.</td><td>5.3% on average. 8.7% at the peak.</td></tr>
+        <tr><td>Graphics memory, idle</td><td>156 MB dedicated and 121 MB shared</td><td>479 MB dedicated and 142 MB shared</td></tr>
+        <tr><td>Memory in RAM, idle</td><td>130 MB with the memory diet (about 2.7 GB without the diet)</td><td>2,886 MB</td></tr>
+        <tr><td>Memory in RAM, scrolling</td><td>214 MB with the diet</td><td>2,942 MB</td></tr>
+        <tr><td>Memory that Windows keeps in reserve</td><td>About 3.2 GB</td><td>4.2 GB when idle. 4.4 GB when scrolling.</td></tr>
       </tbody></table></div>
       <h3>Published figures for each emulator</h3>
-      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Emulator</th><th>Minimum RAM</th><th>Recommended</th><th>Root</th><th>ARM apps on Windows</th><th>Price</th></tr></thead><tbody>
-        <tr><td>Sarvadrishti</td><td>Phone: 2 GB (tested). PC minimum: untested</td><td>Auto picks 2 to 3 GB; ideal 4 CPUs, 3 GB</td><td><code>adb root</code> and writable <code>/system</code> (tested)</td><td>Optional third-party translator (tested with one game)</td><td>Free, Apache-2.0</td></tr>
-        <tr><td>Google Android Emulator</td><td>16 GB for Android Studio and the emulator <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a>; Android 17 (API 37) devices need 4 GB each <a href="https://developer.android.com/studio/releases/emulator" target="_blank" rel="noopener">[G2]</a></td><td>32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td><td>Not on Play Store images, they are signed with a release key <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Other images: <code>-writable-system</code> then <code>adb remount</code> <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a></td><td>Yes, translation on Android 11+ Google APIs and Play images, for development and debug use only <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a></td><td>Free download <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
-        <tr><td>BlueStacks 5</td><td>4 GB <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>8 GB or more and an SSD <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>No official page found</td><td>No official page found</td><td>Free to download, a paid version exists <a href="https://www.bluestacks.com/download.html" target="_blank" rel="noopener">[B3]</a></td></tr>
-        <tr><td>Genymotion Desktop</td><td>16 GB or more <a href="https://docs.genymotion.com/desktop/Get_started/Requirements/" target="_blank" rel="noopener">[M1]</a></td><td>Per device: 4 GB (Android 10 to 13), 4 to 8 GB (Android 14+) <a href="https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable" target="_blank" rel="noopener">[M5]</a></td><td>Toggle documented for Android 10+ images <a href="https://docs.genymotion.com/features/root/" target="_blank" rel="noopener">[M2]</a>; greyed out in the free edition for the author of this project</td><td>Not on Windows desktop, x86_64 only (Genymotion Q&A) <a href="https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html" target="_blank" rel="noopener">[M4]</a></td><td>Free personal-use edition; paid individual plan $239.99 a year per computer <a href="https://www.genymotion.com/pricing/" target="_blank" rel="noopener">[M3]</a></td></tr>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Emulator</th><th>Minimum RAM</th><th>Recommended</th><th>Root access</th><th>ARM apps on Windows</th><th>Price</th></tr></thead><tbody>
+        <tr><td>Sarvadrishti</td><td>Phone: 2 GB (tested). PC minimum: not tested.</td><td>Auto mode selects 2 to 3 GB. Ideal: 4 CPUs and 3 GB.</td><td><code>adb root</code> and a writable <code>/system</code> (tested)</td><td>An optional translator from a third party (tested with 1 game)</td><td>Free. Apache-2.0.</td></tr>
+        <tr><td>Google Android Emulator</td><td>16 GB for Android Studio and the emulator <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a>. Android 17 (API 37) devices each need 4 GB <a href="https://developer.android.com/studio/releases/emulator" target="_blank" rel="noopener">[G2]</a>.</td><td>32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td><td>Not available on Play Store images, because Google signs them with a release key <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Other images: use <code>-writable-system</code>, then <code>adb remount</code> <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a>.</td><td>Yes. The emulator translates ARM code on Android 11 and later Google APIs and Play images. Google permits this only for development and debug <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a>.</td><td>Free to download <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
+        <tr><td>BlueStacks 5</td><td>4 GB <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>8 GB or more, and an SSD <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>No official page found</td><td>No official page found</td><td>Free to download. A paid version exists <a href="https://www.bluestacks.com/download.html" target="_blank" rel="noopener">[B3]</a>.</td></tr>
+        <tr><td>Genymotion Desktop</td><td>16 GB or more <a href="https://docs.genymotion.com/desktop/Get_started/Requirements/" target="_blank" rel="noopener">[M1]</a></td><td>Each device: 4 GB (Android 10 to 13). 4 to 8 GB (Android 14 and later) <a href="https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable" target="_blank" rel="noopener">[M5]</a>.</td><td>The documents show a root switch for Android 10 and later images <a href="https://docs.genymotion.com/features/root/" target="_blank" rel="noopener">[M2]</a>. In the free edition, the switch was unavailable (grayed out) for the author of this project.</td><td>No, on Windows desktop (x86_64 only), according to a Genymotion Q&A page <a href="https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html" target="_blank" rel="noopener">[M4]</a></td><td>Free edition for personal use. Paid individual plan: $239.99 each year for each computer <a href="https://www.genymotion.com/pricing/" target="_blank" rel="noopener">[M3]</a>.</td></tr>
         <tr><td>LDPlayer 9</td><td>2 GB <a href="https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html" target="_blank" rel="noopener">[L1]</a></td><td>16 GB, Core i5-10500, GTX 1660 Ti <a href="https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html" target="_blank" rel="noopener">[L2]</a></td><td>Settings, Other, Enable ROOT permission <a href="https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html" target="_blank" rel="noopener">[L3]</a></td><td>No official page found</td><td>Not checked</td></tr>
-        <tr><td>NoxPlayer</td><td>4 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>8 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>Root switch in System Settings (2015 to 2016 docs) <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td><td>Not checked</td><td>Called free on its blog, not verified <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td></tr>
-        <tr><td>MEmu Play</td><td>2 GB, 4 GB on 64-bit <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a>; newer help articles say 4 GB</td><td>8 GB <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a></td><td>Root mode in Advanced settings (2016 manual) <a href="https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf" target="_blank" rel="noopener">[U2]</a></td><td>Not checked</td><td>Not checked</td></tr>
+        <tr><td>NoxPlayer</td><td>4 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>8 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>A root switch in System Settings (documents from 2015 to 2016) <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td><td>Not checked</td><td>The Nox blog calls it free. This is not verified <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a>.</td></tr>
+        <tr><td>MEmu Play</td><td>2 GB. 4 GB on 64-bit systems <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a>. Newer help articles state 4 GB.</td><td>8 GB <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a></td><td>Root mode in Advanced settings (manual from 2016) <a href="https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf" target="_blank" rel="noopener">[U2]</a></td><td>Not checked</td><td>Not checked</td></tr>
       </tbody></table></div>
-      <h3>What the vendors claim about their own speed</h3>
-      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Vendor</th><th>Claim (vendor-run, not independent)</th></tr></thead><tbody>
-        <tr><td>BlueStacks</td><td>Its own test: lowest RAM; LDPlayer 26% higher, Nox 53% higher, MEmu 31% higher (single instance) <a href="https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html" target="_blank" rel="noopener">[B2]</a></td></tr>
-        <tr><td>LDPlayer</td><td>Its own test, LDPlayer 14 against BlueStacks 5 (Android 13), 10 Clash of Clans instances: CPU 42.39% against 61.08%, 13% less committed memory <a href="https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html" target="_blank" rel="noopener">[L4]</a></td></tr>
+      <h3>Claims that vendors make about their own speed</h3>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Vendor</th><th>Claim (the vendor ran the test; it is not independent)</th></tr></thead><tbody>
+        <tr><td>BlueStacks</td><td>In its own test, BlueStacks used the least RAM. LDPlayer used 26% more, Nox 53% more and MEmu 31% more (1 instance) <a href="https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html" target="_blank" rel="noopener">[B2]</a>.</td></tr>
+        <tr><td>LDPlayer</td><td>In its own test, LDPlayer 14 and BlueStacks 5 (Android 13) ran 10 Clash of Clans instances. CPU use: 42.39% (LDPlayer) and 61.08% (BlueStacks). LDPlayer used 13% less committed memory <a href="https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html" target="_blank" rel="noopener">[L4]</a>.</td></tr>
       </tbody></table></div>
-      <p class="muted">Each vendor's own test says it wins, so these cannot all be right; no independent test with stated hardware was found. Whether each emulator's source code is published was not checked. Everything above was checked on 2026-12-13.</p>
+      <p class="muted">Each vendor says that its own test shows a win for the vendor. These results cannot all be correct. We found no independent test with stated hardware. We did not check if each emulator publishes its source code. We checked all figures on 2026-12-13.</p>
     </section>
 
     <section id="architecture" class="block">

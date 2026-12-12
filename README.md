@@ -186,87 +186,85 @@ Most emulators give you a phone. This one gives you the phone **and everything h
   live.
 - **Lean by default.** Nothing large is written to disk unless you ask; you choose the drive.
 
-## What it uses: measured results
+## What Sarvadrishti uses: measured results
 
-All numbers are from one laptop (ASUS TUF F15, i5-11400H, 12 threads, 16 GB, Windows 10) and were
-measured with Windows' own counters on the emulator process. Nothing here is estimated.
+These results come from one laptop (i5-11400H, 12 threads, 16 GB of RAM). Windows counters gave the values. Auto mode selects the CPUs, the memory and the graphics for the phone each time the phone starts. The memory diet gives unused memory back to Windows.
 
-**While it runs** (Auto picked a 2 GB phone, 2 CPUs and the host graphics card):
+**Use while the phone runs (2 GB phone, 2 CPUs, the graphics card of the PC)**
 
-| Phone state | Host CPU | GPU | Memory held in RAM |
+| Phone state | CPU use | GPU use | Memory in RAM |
 |---|---|---|---|
-| Idle at the home screen | 0.22 cores (1.8% of 12 threads) | 0% busy, 156 MB graphics memory | 130 MB |
-| Scrolling and opening apps | 1.04 cores (8.6%) | 12% busy on average, 23% at peak | 214 MB |
-| Starting up (the memory diet waits until Android is ready) | not measured | not measured | up to about 2.7 GB |
+| The phone is idle at the home screen | 0.22 cores (1.8%) | 0% busy. 156 MB of graphics memory. | 130 MB |
+| You scroll and open apps | 1.04 cores (8.6%) | 12% busy. 23% at the peak. | 214 MB |
+| The phone starts | Not measured | Not measured | Up to 2.7 GB |
 
-**Memory, with and without the memory diet** (idle, after boot):
+**Memory use with and without the memory diet (the phone is idle)**
 
-| Phone | Without diet | With diet | Reserved by Windows |
+| Phone | Without the diet | With the diet | Windows keeps in reserve |
 |---|---|---|---|
-| 2 GB | 2.7 GB | 0.2 to 0.6 GB | about 3.2 GB |
-| 3 GB | 3.6 GB | not measured | about 4.1 GB |
+| 2 GB | 2.7 GB | 0.2 to 0.6 GB | About 3.2 GB |
+| 3 GB | 3.6 GB | Not measured | About 4.1 GB |
 
-The diet hands the emulator's unused pages back to Windows. It does not shrink what Windows reserves
-for the phone, and it can write to the Windows page file.
-
-**What Auto picked on this laptop at different moments** (it reads free memory each time the phone starts):
+**What Auto mode selected at different times**
 
 | Free memory at start | CPUs | Memory | Graphics |
 |---|---|---|---|
-| 6.3 GB | 4 | 3 GB | your graphics card |
-| 5.2 GB | 2 | 2.5 GB | your graphics card |
-| 4.6 GB | 2 | 2 GB | your graphics card |
-| 2.3 GB | 1 | 2 GB | your graphics card |
+| 6.3 GB | 4 | 3 GB | Graphics card |
+| 5.2 GB | 2 | 2.5 GB | Graphics card |
+| 4.6 GB | 2 | 2 GB | Graphics card |
+| 2.3 GB | 1 | 2 GB | Graphics card |
 
-**How small can the phone be?** Smaller than 2 GB failed on this Android image:
+**The smallest phone that works**
 
 | Phone memory | Result |
 |---|---|
-| 2 GB | boots, no "not responding" errors |
-| 1 GB | boots, 6 errors and 5 apps killed |
-| 768 MB | boots, 15 errors, unusable |
-| 512 MB | did not finish booting in 5 minutes |
+| 2 GB | The phone starts. There are no "not responding" errors. |
+| 1 GB | The phone starts. There are 6 errors. Android stops 5 apps. |
+| 768 MB | The phone starts. There are 15 errors. You cannot use the phone. |
+| 512 MB | The phone did not finish the start in 5 minutes. |
 
-## How it compares
+Auto mode does not select less than 2 GB. Auto mode does not select more than 4 CPUs or 3 GB. You can set your own limits or select exact values. Auto mode makes its selection 1 time, at the start. Windows keeps the full size of the phone in reserve. The memory diet can write data to the Windows page file. We did not test PCs below the minimum.
 
-Measured on the same laptop for Google's emulator, and published by each vendor for the rest, with a source on every figure. "Not found" means I looked and could not find an official page.
+## Comparison with other emulators
 
-### Measured here: Sarvadrishti against Google's Android Emulator
+We measured the Google emulator on the same laptop. For the other emulators, the figures come from the vendors. Each figure has a source. "No official page found" means that we looked and did not find an official page.
 
-Same laptop (i5-11400H, 12 threads, 16 GB), same Android 13 Google APIs x86_64 image, 2 GB, 2 CPUs, host graphics card, a window, cold boot. Google's emulator 37.1.11. One run each, measured with Windows' own counters; Sarvadrishti was measured with its memory diet on. **Google's emulator boots faster and used less GPU here.**
+### Measured here: Sarvadrishti and the Google Android Emulator
+
+The test used the same laptop (i5-11400H, 12 threads, 16 GB of RAM) and the same Android 13 Google APIs x86_64 image. The phone had 2 GB of memory and 2 CPUs. It used the graphics card of the PC and a window. Each emulator did a cold start. The Google emulator was version 37.1.11. Each test ran 1 time. Windows counters gave the values. Sarvadrishti ran with the memory diet on. In this test, the Google emulator started faster and used less GPU.
 
 | Measure | Sarvadrishti | Google Android Emulator |
 |---|---|---|
-| Boot to home screen | 47.9 s to boot done, launcher up at 53.7 s | 40 s (its own log: 42.7 s) |
-| CPU, idle at home screen | 0.22 cores (1.8% of 12 threads) | 2.04 cores (17.0%) |
-| CPU, scrolling and opening apps | 1.04 cores (8.6%) | 2.00 cores (16.6%) |
-| GPU busy, idle | 0% | 5.8% average |
-| GPU busy, scrolling | 12.4% average, 23.2% peak | 5.3% average, 8.7% peak |
-| GPU memory, idle | 156 MB dedicated + 121 MB shared | 479 MB dedicated + 142 MB shared |
-| Memory held in RAM, idle | 130 MB with the memory diet (about 2.7 GB without it) | 2,886 MB |
-| Memory held in RAM, scrolling | 214 MB with the diet | 2,942 MB |
-| Memory reserved by Windows | about 3.2 GB | 4.2 GB idle, 4.4 GB scrolling |
+| Time to the home screen | 47.9 s to the end of the boot. 53.7 s to the launcher. | 40 s (the log of the emulator shows 42.7 s) |
+| CPU use, idle at the home screen | 0.22 cores (1.8% of 12 threads) | 2.04 cores (17.0%) |
+| CPU use, scrolling and opening apps | 1.04 cores (8.6%) | 2.00 cores (16.6%) |
+| GPU use, idle | 0% | 5.8% on average |
+| GPU use, scrolling | 12.4% on average. 23.2% at the peak. | 5.3% on average. 8.7% at the peak. |
+| Graphics memory, idle | 156 MB dedicated and 121 MB shared | 479 MB dedicated and 142 MB shared |
+| Memory in RAM, idle | 130 MB with the memory diet (about 2.7 GB without the diet) | 2,886 MB |
+| Memory in RAM, scrolling | 214 MB with the diet | 2,942 MB |
+| Memory that Windows keeps in reserve | About 3.2 GB | 4.2 GB when idle. 4.4 GB when scrolling. |
 
 ### Published figures for each emulator
 
-| Emulator | Minimum RAM | Recommended | Root | ARM apps on Windows | Price |
+| Emulator | Minimum RAM | Recommended | Root access | ARM apps on Windows | Price |
 |---|---|---|---|---|---|
-| Sarvadrishti | Phone: 2 GB (tested). PC minimum: untested | Auto picks 2 to 3 GB; ideal 4 CPUs, 3 GB | <code>adb root</code> and writable <code>/system</code> (tested) | Optional third-party translator (tested with one game) | Free, Apache-2.0 |
-| Google Android Emulator | 16 GB for Android Studio and the emulator [[G1]](https://developer.android.com/studio/install); Android 17 (API 37) devices need 4 GB each [[G2]](https://developer.android.com/studio/releases/emulator) | 32 GB [[G1]](https://developer.android.com/studio/install) | Not on Play Store images, they are signed with a release key [[G3]](https://developer.android.com/studio/run/managing-avds). Other images: <code>-writable-system</code> then <code>adb remount</code> [[G4]](https://developer.android.com/studio/run/emulator-commandline) | Yes, translation on Android 11+ Google APIs and Play images, for development and debug use only [[G5]](https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html) | Free download [[G6]](https://developer.android.com/studio) |
-| BlueStacks 5 | 4 GB [[B1]](https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5) | 8 GB or more and an SSD [[B1]](https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5) | No official page found | No official page found | Free to download, a paid version exists [[B3]](https://www.bluestacks.com/download.html) |
-| Genymotion Desktop | 16 GB or more [[M1]](https://docs.genymotion.com/desktop/Get_started/Requirements/) | Per device: 4 GB (Android 10 to 13), 4 to 8 GB (Android 14+) [[M5]](https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable) | Toggle documented for Android 10+ images [[M2]](https://docs.genymotion.com/features/root/); greyed out in the free edition for the author of this project | Not on Windows desktop, x86_64 only (Genymotion Q&A) [[M4]](https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html) | Free personal-use edition; paid individual plan $239.99 a year per computer [[M3]](https://www.genymotion.com/pricing/) |
+| Sarvadrishti | Phone: 2 GB (tested). PC minimum: not tested. | Auto mode selects 2 to 3 GB. Ideal: 4 CPUs and 3 GB. | `adb root` and a writable `/system` (tested) | An optional translator from a third party (tested with 1 game) | Free. Apache-2.0. |
+| Google Android Emulator | 16 GB for Android Studio and the emulator [[G1]](https://developer.android.com/studio/install). Android 17 (API 37) devices each need 4 GB [[G2]](https://developer.android.com/studio/releases/emulator). | 32 GB [[G1]](https://developer.android.com/studio/install) | Not available on Play Store images, because Google signs them with a release key [[G3]](https://developer.android.com/studio/run/managing-avds). Other images: use `-writable-system`, then `adb remount` [[G4]](https://developer.android.com/studio/run/emulator-commandline). | Yes. The emulator translates ARM code on Android 11 and later Google APIs and Play images. Google permits this only for development and debug [[G5]](https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html). | Free to download [[G6]](https://developer.android.com/studio) |
+| BlueStacks 5 | 4 GB [[B1]](https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5) | 8 GB or more, and an SSD [[B1]](https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5) | No official page found | No official page found | Free to download. A paid version exists [[B3]](https://www.bluestacks.com/download.html). |
+| Genymotion Desktop | 16 GB or more [[M1]](https://docs.genymotion.com/desktop/Get_started/Requirements/) | Each device: 4 GB (Android 10 to 13). 4 to 8 GB (Android 14 and later) [[M5]](https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable). | The documents show a root switch for Android 10 and later images [[M2]](https://docs.genymotion.com/features/root/). In the free edition, the switch was unavailable (grayed out) for the author of this project. | No, on Windows desktop (x86_64 only), according to a Genymotion Q&A page [[M4]](https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html) | Free edition for personal use. Paid individual plan: $239.99 each year for each computer [[M3]](https://www.genymotion.com/pricing/). |
 | LDPlayer 9 | 2 GB [[L1]](https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html) | 16 GB, Core i5-10500, GTX 1660 Ti [[L2]](https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html) | Settings, Other, Enable ROOT permission [[L3]](https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html) | No official page found | Not checked |
-| NoxPlayer | 4 GB [[N1]](https://support.bignox.com/ja/tutorial/spec) | 8 GB [[N1]](https://support.bignox.com/ja/tutorial/spec) | Root switch in System Settings (2015 to 2016 docs) [[N2]](https://www.bignox.com/blog/how-to-root-nox-app-player/) | Not checked | Called free on its blog, not verified [[N2]](https://www.bignox.com/blog/how-to-root-nox-app-player/) |
-| MEmu Play | 2 GB, 4 GB on 64-bit [[U1]](https://www.memuplay.com/blog/system-requirements.html); newer help articles say 4 GB | 8 GB [[U1]](https://www.memuplay.com/blog/system-requirements.html) | Root mode in Advanced settings (2016 manual) [[U2]](https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf) | Not checked | Not checked |
+| NoxPlayer | 4 GB [[N1]](https://support.bignox.com/ja/tutorial/spec) | 8 GB [[N1]](https://support.bignox.com/ja/tutorial/spec) | A root switch in System Settings (documents from 2015 to 2016) [[N2]](https://www.bignox.com/blog/how-to-root-nox-app-player/) | Not checked | The Nox blog calls it free. This is not verified [[N2]](https://www.bignox.com/blog/how-to-root-nox-app-player/). |
+| MEmu Play | 2 GB. 4 GB on 64-bit systems [[U1]](https://www.memuplay.com/blog/system-requirements.html). Newer help articles state 4 GB. | 8 GB [[U1]](https://www.memuplay.com/blog/system-requirements.html) | Root mode in Advanced settings (manual from 2016) [[U2]](https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf) | Not checked | Not checked |
 
-### What the vendors claim about their own speed
+### Claims that vendors make about their own speed
 
-| Vendor | Claim (vendor-run, not independent) |
+| Vendor | Claim (the vendor ran the test; it is not independent) |
 |---|---|
-| BlueStacks | Its own test: lowest RAM; LDPlayer 26% higher, Nox 53% higher, MEmu 31% higher (single instance) [[B2]](https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html) |
-| LDPlayer | Its own test, LDPlayer 14 against BlueStacks 5 (Android 13), 10 Clash of Clans instances: CPU 42.39% against 61.08%, 13% less committed memory [[L4]](https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html) |
+| BlueStacks | In its own test, BlueStacks used the least RAM. LDPlayer used 26% more, Nox 53% more and MEmu 31% more (1 instance) [[B2]](https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html). |
+| LDPlayer | In its own test, LDPlayer 14 and BlueStacks 5 (Android 13) ran 10 Clash of Clans instances. CPU use: 42.39% (LDPlayer) and 61.08% (BlueStacks). LDPlayer used 13% less committed memory [[L4]](https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html). |
 
-Each vendor's own test says it wins, so these cannot all be right; no independent test with stated hardware was found. Whether each emulator's source code is published was not checked. Everything above was checked on 2026-12-13.
+Each vendor says that its own test shows a win for the vendor. These results cannot all be correct. We found no independent test with stated hardware. We did not check if each emulator publishes its source code. We checked all figures on 2026-12-13.
 
 ## What PC do you need?
 
@@ -337,10 +335,10 @@ Laptop, Windows 10 Pro 22H2. Other hardware is untested: reports are welcome.
 
 ## Benchmarks
 
-Measured on the test laptop, December 2026, against Google's emulator (AVD) with the **same image,
-the same guest CPUs and the same host cores**. Median of 3 runs.
+We measured on the test laptop in December 2026 against the Google emulator (AVD). Each emulator used the
+same image, the same number of phone CPUs and the same number of PC cores. Each result is the median of 3 runs.
 
-| Guest CPUs / host cores | Boot: this | Boot: AVD | Open Settings: this | Open Settings: AVD |
+| Phone CPUs / PC cores | Boot time: Sarvadrishti | Boot time: AVD | Settings open time: Sarvadrishti | Settings open time: AVD |
 |---|---|---|---|---|
 | 2 / 2 | 73.8 s | 78.3 s | **1.96 s** | 7.15 s |
 | 2 / 4 | 66.0 s | 64.4 s | **1.69 s** | 5.26 s |
@@ -348,11 +346,12 @@ the same guest CPUs and the same host cores**. Median of 3 runs.
 | 4 / 4 | 65.4 s | 65.8 s | **1.21 s** | 3.33 s |
 | 4 / 6 | 62.9 s | **46.8 s** | **1.08 s** | 2.48 s |
 
-- **App start (Settings) was 2–4× faster** in every case with a timing.
-- **Boot is about equal** to the AVD: faster in some cells, slower in others.
-- **Memory is higher:** about 0.3–0.5 GB more host RAM than the AVD.
-- These runs used an earlier build with software rendering. With GPU rendering, boot on the same
-  laptop took 34–65 s, but that has not been compared with the AVD on equal terms.
+- **Settings opened 2 to 4 times faster** in each test.
+- **The boot time is about equal.** The Google emulator booted faster in 2 of the 5 tests.
+- **Memory use was higher in this test.** Sarvadrishti used about 0.3 to 0.5 GB more PC memory than the AVD
+  (3 GB phone, before the memory diet).
+- These tests used an earlier build and software rendering. With GPU rendering, the boot time on the same
+  laptop was 34 to 65 s. We did not compare this result with the AVD under equal conditions.
 
 Method and raw data: [`docs/benchmark-method.md`](docs/benchmark-method.md),
 [`docs/benchmark-report.md`](docs/benchmark-report.md),
