@@ -344,6 +344,8 @@
 
   /* Sections */
   section.block { margin-top: 72px; }
+  table.cmp td, table.cmp th { vertical-align: top; font-size: .86rem; line-height: 1.45; }
+  table.cmp td a { white-space: nowrap; }
   .bars { margin: 0 0 28px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
   .bars figcaption { font-weight: 600; margin-bottom: 6px; }
   .bars-key { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; margin-bottom: 16px; flex-wrap: wrap; }
@@ -619,12 +621,13 @@
       <a class="brand" href="#top">
         <img class="brandlogo" src="brand/logo-color.png" alt="Sarvadrishti">
       </a>
-      <span class="ver-pill">v0.1.0-preview.1</span>
+      <span class="ver-pill">v0.1.0-preview.2</span>
       <span class="spacer"></span>
       <nav class="nav-links" aria-label="Primary">
         <a href="#features">Features</a>
         <a href="#benchmarks">Benchmarks</a>
         <a href="#resources">Resources</a>
+        <a href="#compare">Compare</a>
         <a href="#architecture">Architecture</a>
         <a href="#roadmap">Roadmap</a>
         <a href="#quickstart">Quick Start</a>
@@ -647,32 +650,32 @@
         <h1>Android on Windows, open down to the hypervisor.</h1>
         <p class="lead">Built in Rust on WHPX. Run each Android app in its own Windows window, capture packets and DNS lookups, and dump RAM from outside the guest.</p>
         <div class="cta-row">
-          <a class="btn primary" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-v0.1.0-preview.1-windows-x86_64.zip">
+          <a class="btn primary" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-v0.1.0-preview.2-windows-x86_64.zip">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Download for Windows
           </a>
-          <a class="btn" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/tag/v0.1.0-preview.1" target="_blank" rel="noopener">
+          <a class="btn" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/tag/v0.1.0-preview.2" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
             Release &amp; EXEs
           </a>
         </div>
         <div class="hero-meta">
-          <span>Windows 10/11 x86_64, Apache-2.0</span>
-          <button class="copy-pill" type="button" data-copy="107e5ff22d0a11ce69f20015b98197c818159bd4f3231faf1743e720abdd5507">
+          <span><strong>Pre-release.</strong> Windows 10/11 x86_64, Apache-2.0</span>
+          <button class="copy-pill" type="button" data-copy="8e1117ae8526514a00d36b4400b332730ccd4f0ba9cd7d09a492c9c5a4ffc381">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
             Copy SHA-256
           </button>
         </div>
         <div class="exe-links">
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-control-center.exe">
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-control-center.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
             sarvadrishti-control-center.exe
           </a>
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti.exe">
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
             sarvadrishti.exe
           </a>
-          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.1/sarvadrishti-open.exe">
+          <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-open.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
             sarvadrishti-open.exe
           </a>
@@ -942,6 +945,42 @@
       <p class="muted">Auto never goes below 2 GB or above 4 CPUs and 3 GB, and you can set your own limits or choose exact numbers. It decides once, at start. Windows still reserves the phone's full size, and the diet can write to the Windows page file. PCs below the minimum are untested.</p>
     </section>
 
+    <section id="compare" class="block">
+      <div class="sec-head">
+        <h2>How it compares</h2>
+        <p>Measured on the same laptop for Google's emulator, and published by each vendor for the rest, with a source on every figure. "Not found" means I looked and could not find an official page.</p>
+      </div>
+      <h3>Measured here: Sarvadrishti against Google's Android Emulator</h3>
+      <p class="muted">Same laptop (i5-11400H, 12 threads, 16 GB), same Android 13 Google APIs x86_64 image, 2 GB, 2 CPUs, host graphics card, a window, cold boot. Google's emulator 37.1.11. One run each, measured with Windows' own counters; Sarvadrishti was measured with its memory diet on. Google's emulator boots faster and used less GPU here.</p>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Measure</th><th>Sarvadrishti</th><th>Google Android Emulator</th></tr></thead><tbody>
+        <tr><td>Boot to home screen</td><td>47.9 s to boot done, launcher up at 53.7 s</td><td>40 s (its own log: 42.7 s)</td></tr>
+        <tr><td>CPU, idle at home screen</td><td>0.22 cores (1.8% of 12 threads)</td><td>2.04 cores (17.0%)</td></tr>
+        <tr><td>CPU, scrolling and opening apps</td><td>1.04 cores (8.6%)</td><td>2.00 cores (16.6%)</td></tr>
+        <tr><td>GPU busy, idle</td><td>0%</td><td>5.8% average</td></tr>
+        <tr><td>GPU busy, scrolling</td><td>12.4% average, 23.2% peak</td><td>5.3% average, 8.7% peak</td></tr>
+        <tr><td>GPU memory, idle</td><td>156 MB dedicated + 121 MB shared</td><td>479 MB dedicated + 142 MB shared</td></tr>
+        <tr><td>Memory held in RAM, idle</td><td>130 MB with the memory diet (about 2.7 GB without it)</td><td>2,886 MB</td></tr>
+        <tr><td>Memory held in RAM, scrolling</td><td>214 MB with the diet</td><td>2,942 MB</td></tr>
+        <tr><td>Memory reserved by Windows</td><td>about 3.2 GB</td><td>4.2 GB idle, 4.4 GB scrolling</td></tr>
+      </tbody></table></div>
+      <h3>Published figures for each emulator</h3>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Emulator</th><th>Minimum RAM</th><th>Recommended</th><th>Root</th><th>ARM apps on Windows</th><th>Price</th></tr></thead><tbody>
+        <tr><td>Sarvadrishti</td><td>Phone: 2 GB (tested). PC minimum: untested</td><td>Auto picks 2 to 3 GB; ideal 4 CPUs, 3 GB</td><td><code>adb root</code> and writable <code>/system</code> (tested)</td><td>Optional third-party translator (tested with one game)</td><td>Free, Apache-2.0</td></tr>
+        <tr><td>Google Android Emulator</td><td>16 GB for Android Studio and the emulator <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a>; Android 17 (API 37) devices need 4 GB each <a href="https://developer.android.com/studio/releases/emulator" target="_blank" rel="noopener">[G2]</a></td><td>32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td><td>Not on Play Store images, they are signed with a release key <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Other images: <code>-writable-system</code> then <code>adb remount</code> <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a></td><td>Yes, translation on Android 11+ Google APIs and Play images, for development and debug use only <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a></td><td>Free download <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
+        <tr><td>BlueStacks 5</td><td>4 GB <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>8 GB or more and an SSD <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>No official page found</td><td>No official page found</td><td>Free to download, a paid version exists <a href="https://www.bluestacks.com/download.html" target="_blank" rel="noopener">[B3]</a></td></tr>
+        <tr><td>Genymotion Desktop</td><td>16 GB or more <a href="https://docs.genymotion.com/desktop/Get_started/Requirements/" target="_blank" rel="noopener">[M1]</a></td><td>Per device: 4 GB (Android 10 to 13), 4 to 8 GB (Android 14+) <a href="https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable" target="_blank" rel="noopener">[M5]</a></td><td>Toggle documented for Android 10+ images <a href="https://docs.genymotion.com/features/root/" target="_blank" rel="noopener">[M2]</a>; greyed out in the free edition for the author of this project</td><td>Not on Windows desktop, x86_64 only (Genymotion Q&A) <a href="https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html" target="_blank" rel="noopener">[M4]</a></td><td>Free personal-use edition; paid individual plan $239.99 a year per computer <a href="https://www.genymotion.com/pricing/" target="_blank" rel="noopener">[M3]</a></td></tr>
+        <tr><td>LDPlayer 9</td><td>2 GB <a href="https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html" target="_blank" rel="noopener">[L1]</a></td><td>16 GB, Core i5-10500, GTX 1660 Ti <a href="https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html" target="_blank" rel="noopener">[L2]</a></td><td>Settings, Other, Enable ROOT permission <a href="https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html" target="_blank" rel="noopener">[L3]</a></td><td>No official page found</td><td>Not checked</td></tr>
+        <tr><td>NoxPlayer</td><td>4 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>8 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>Root switch in System Settings (2015 to 2016 docs) <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td><td>Not checked</td><td>Called free on its blog, not verified <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td></tr>
+        <tr><td>MEmu Play</td><td>2 GB, 4 GB on 64-bit <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a>; newer help articles say 4 GB</td><td>8 GB <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a></td><td>Root mode in Advanced settings (2016 manual) <a href="https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf" target="_blank" rel="noopener">[U2]</a></td><td>Not checked</td><td>Not checked</td></tr>
+      </tbody></table></div>
+      <h3>What the vendors claim about their own speed</h3>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Vendor</th><th>Claim (vendor-run, not independent)</th></tr></thead><tbody>
+        <tr><td>BlueStacks</td><td>Its own test: lowest RAM; LDPlayer 26% higher, Nox 53% higher, MEmu 31% higher (single instance) <a href="https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html" target="_blank" rel="noopener">[B2]</a></td></tr>
+        <tr><td>LDPlayer</td><td>Its own test, LDPlayer 14 against BlueStacks 5 (Android 13), 10 Clash of Clans instances: CPU 42.39% against 61.08%, 13% less committed memory <a href="https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html" target="_blank" rel="noopener">[L4]</a></td></tr>
+      </tbody></table></div>
+      <p class="muted">Each vendor's own test says it wins, so these cannot all be right; no independent test with stated hardware was found. Whether each emulator's source code is published was not checked. Everything above was checked on 2026-12-13.</p>
+    </section>
+
     <section id="architecture" class="block">
       <div class="sec-head">
         <h2>7 Rust crates, zero third-party VM bloat</h2>
@@ -1004,9 +1043,9 @@
 
           <div class="qs-panel on" id="qs-bin">
             <ol class="steps">
-              <li>Download <strong>sarvadrishti-v0.1.0-preview.1-windows-x86_64.zip</strong> and extract it to a folder such as <code>F:\Sarvadrishti</code>.</li>
-              <li>Open <code>sarvadrishti-control-center.exe</code>.</li>
-              <li>Under <strong>Settings, Components</strong>, install the pinned Android 13 image and tools (or let it detect an existing Android SDK image).</li>
+              <li>Download <strong>sarvadrishti-v0.1.0-preview.2-windows-x86_64.zip</strong> and extract it to a folder such as <code>F:\Sarvadrishti</code>.</li>
+              <li>Keep every file in the folder together, then open <code>sarvadrishti-control-center.exe</code>. It finds its engine by itself.</li>
+              <li>Follow the first-run screen: it picks CPUs, memory and graphics for your PC (Auto), asks where to keep the phone's data, and offers the downloads it needs, asking before each one. If Windows Hypervisor Platform is off, a banner shows the exact command.</li>
               <li>Press <strong>Start phone</strong>, or drop an <code>.apk</code> file onto the window.</li>
             </ol>
           </div>

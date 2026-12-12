@@ -227,6 +227,47 @@ for the phone, and it can write to the Windows page file.
 | 768 MB | boots, 15 errors, unusable |
 | 512 MB | did not finish booting in 5 minutes |
 
+## How it compares
+
+Measured on the same laptop for Google's emulator, and published by each vendor for the rest, with a source on every figure. "Not found" means I looked and could not find an official page.
+
+### Measured here: Sarvadrishti against Google's Android Emulator
+
+Same laptop (i5-11400H, 12 threads, 16 GB), same Android 13 Google APIs x86_64 image, 2 GB, 2 CPUs, host graphics card, a window, cold boot. Google's emulator 37.1.11. One run each, measured with Windows' own counters; Sarvadrishti was measured with its memory diet on. **Google's emulator boots faster and used less GPU here.**
+
+| Measure | Sarvadrishti | Google Android Emulator |
+|---|---|---|
+| Boot to home screen | 47.9 s to boot done, launcher up at 53.7 s | 40 s (its own log: 42.7 s) |
+| CPU, idle at home screen | 0.22 cores (1.8% of 12 threads) | 2.04 cores (17.0%) |
+| CPU, scrolling and opening apps | 1.04 cores (8.6%) | 2.00 cores (16.6%) |
+| GPU busy, idle | 0% | 5.8% average |
+| GPU busy, scrolling | 12.4% average, 23.2% peak | 5.3% average, 8.7% peak |
+| GPU memory, idle | 156 MB dedicated + 121 MB shared | 479 MB dedicated + 142 MB shared |
+| Memory held in RAM, idle | 130 MB with the memory diet (about 2.7 GB without it) | 2,886 MB |
+| Memory held in RAM, scrolling | 214 MB with the diet | 2,942 MB |
+| Memory reserved by Windows | about 3.2 GB | 4.2 GB idle, 4.4 GB scrolling |
+
+### Published figures for each emulator
+
+| Emulator | Minimum RAM | Recommended | Root | ARM apps on Windows | Price |
+|---|---|---|---|---|---|
+| Sarvadrishti | Phone: 2 GB (tested). PC minimum: untested | Auto picks 2 to 3 GB; ideal 4 CPUs, 3 GB | <code>adb root</code> and writable <code>/system</code> (tested) | Optional third-party translator (tested with one game) | Free, Apache-2.0 |
+| Google Android Emulator | 16 GB for Android Studio and the emulator [[G1]](https://developer.android.com/studio/install); Android 17 (API 37) devices need 4 GB each [[G2]](https://developer.android.com/studio/releases/emulator) | 32 GB [[G1]](https://developer.android.com/studio/install) | Not on Play Store images, they are signed with a release key [[G3]](https://developer.android.com/studio/run/managing-avds). Other images: <code>-writable-system</code> then <code>adb remount</code> [[G4]](https://developer.android.com/studio/run/emulator-commandline) | Yes, translation on Android 11+ Google APIs and Play images, for development and debug use only [[G5]](https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html) | Free download [[G6]](https://developer.android.com/studio) |
+| BlueStacks 5 | 4 GB [[B1]](https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5) | 8 GB or more and an SSD [[B1]](https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5) | No official page found | No official page found | Free to download, a paid version exists [[B3]](https://www.bluestacks.com/download.html) |
+| Genymotion Desktop | 16 GB or more [[M1]](https://docs.genymotion.com/desktop/Get_started/Requirements/) | Per device: 4 GB (Android 10 to 13), 4 to 8 GB (Android 14+) [[M5]](https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable) | Toggle documented for Android 10+ images [[M2]](https://docs.genymotion.com/features/root/); greyed out in the free edition for the author of this project | Not on Windows desktop, x86_64 only (Genymotion Q&A) [[M4]](https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html) | Free personal-use edition; paid individual plan $239.99 a year per computer [[M3]](https://www.genymotion.com/pricing/) |
+| LDPlayer 9 | 2 GB [[L1]](https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html) | 16 GB, Core i5-10500, GTX 1660 Ti [[L2]](https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html) | Settings, Other, Enable ROOT permission [[L3]](https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html) | No official page found | Not checked |
+| NoxPlayer | 4 GB [[N1]](https://support.bignox.com/ja/tutorial/spec) | 8 GB [[N1]](https://support.bignox.com/ja/tutorial/spec) | Root switch in System Settings (2015 to 2016 docs) [[N2]](https://www.bignox.com/blog/how-to-root-nox-app-player/) | Not checked | Called free on its blog, not verified [[N2]](https://www.bignox.com/blog/how-to-root-nox-app-player/) |
+| MEmu Play | 2 GB, 4 GB on 64-bit [[U1]](https://www.memuplay.com/blog/system-requirements.html); newer help articles say 4 GB | 8 GB [[U1]](https://www.memuplay.com/blog/system-requirements.html) | Root mode in Advanced settings (2016 manual) [[U2]](https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf) | Not checked | Not checked |
+
+### What the vendors claim about their own speed
+
+| Vendor | Claim (vendor-run, not independent) |
+|---|---|
+| BlueStacks | Its own test: lowest RAM; LDPlayer 26% higher, Nox 53% higher, MEmu 31% higher (single instance) [[B2]](https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html) |
+| LDPlayer | Its own test, LDPlayer 14 against BlueStacks 5 (Android 13), 10 Clash of Clans instances: CPU 42.39% against 61.08%, 13% less committed memory [[L4]](https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html) |
+
+Each vendor's own test says it wins, so these cannot all be right; no independent test with stated hardware was found. Whether each emulator's source code is published was not checked. Everything above was checked on 2026-12-13.
+
 ## What PC do you need?
 
 | | Phone | Your PC |
