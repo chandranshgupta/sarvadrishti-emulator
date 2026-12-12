@@ -336,6 +336,40 @@
 
   /* Sections */
   section.block { margin-top: 72px; }
+
+  /* ---- Comparison table: emulator swap (3.5 s), compact so it fits 1 desktop screen ---- */
+  table.bench.swap { table-layout: fixed; width: 100%; font-size: .84rem; line-height: 1.3; }
+  table.bench.swap th, table.bench.swap td { padding: 7px 12px; white-space: normal; overflow-wrap: anywhere; }
+  table.bench.swap th:nth-child(1), table.bench.swap td:nth-child(1) { width: 26%; }
+  table.bench.swap th:nth-child(2), table.bench.swap td:nth-child(2) { width: 33%; }
+  table.bench.swap th:nth-child(3), table.bench.swap td:nth-child(3) { width: 41%; }
+  table.bench.swap td a { white-space: normal; }
+  table.swap .grp th { text-align: left; font-weight: 600; font-size: .74rem; color: var(--accent); background: var(--accent-soft); padding: 4px 12px; }
+  table.swap .swap-head { vertical-align: middle; }
+  table.swap .swap-name { display: inline-block; font-weight: 650; color: var(--text); margin-right: 8px; }
+  table.swap .swap-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .68rem; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; }
+  table.swap .swap-tag[data-kind="vendor"] { border-color: var(--warn); color: var(--warn); }
+  table.swap .swap-cell, table.swap .swap-name, table.swap .swap-tag { transition: opacity .24s ease, transform .24s ease; }
+  table.swap.swapping .swap-cell, table.swap.swapping .swap-name, table.swap.swapping .swap-tag { opacity: 0; transform: translateY(6px); }
+  table.swap .swap-cell.nm { color: var(--muted); font-style: italic; }
+  .swap-dots { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .swap-dot { appearance: none; font: inherit; font-size: .8rem; padding: 5px 13px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--muted); transition: border-color .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease; }
+  .swap-dot:hover { border-color: var(--accent); color: var(--text); }
+  .swap-dot[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); box-shadow: 0 6px 18px -10px var(--accent-glow); }
+  .swap-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .swap-note { margin: 6px 0 0; font-size: .8rem; }
+  .swap-how { margin: 8px 0 0; font-size: .8rem; }
+  .swap-how summary { cursor: pointer; color: var(--accent); }
+  @media (max-width: 640px) {
+    table.bench.swap { font-size: .76rem; }
+    table.bench.swap th, table.bench.swap td { padding: 6px 7px; }
+    table.bench.swap th:nth-child(1), table.bench.swap td:nth-child(1) { width: 27%; }
+    table.bench.swap th:nth-child(2), table.bench.swap td:nth-child(2) { width: 30%; }
+    table.bench.swap th:nth-child(3), table.bench.swap td:nth-child(3) { width: 43%; }
+    table.swap .swap-tag { display: none; }
+    .swap-note { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { table.swap .swap-cell, table.swap .swap-name, table.swap .swap-tag { transition: none; } }
   table.cmp td, table.cmp th { vertical-align: top; font-size: .86rem; line-height: 1.45; }
   table.cmp td a { white-space: nowrap; }
   .bars { margin: 0 0 28px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
@@ -969,19 +1003,37 @@
         <h2>Comparison with other emulators</h2>
         <p>We measured the Google emulator on the same laptop. For the other emulators, the figures come from the vendors. Each figure has a source. "No official page found" means that we looked and did not find an official page.</p>
       </div>
-      <h3>Measured here: Sarvadrishti and the Google Android Emulator</h3>
-      <p class="muted">The test used the same laptop (i5-11400H, 12 threads, 16 GB of RAM) and the same Android 13 Google APIs x86_64 image. The phone had 2 GB of memory and 2 CPUs. It used the graphics card of the PC and a window. Each emulator did a cold start. The Google emulator was version 37.1.11. Each test ran 1 time. Windows counters gave the values. Sarvadrishti ran with the memory diet on. In this test, the Google emulator started faster and used less GPU.</p>
-      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Measure</th><th>Sarvadrishti</th><th>Google Android Emulator</th></tr></thead><tbody>
-        <tr><td>Time to the home screen</td><td>47.9 s to the end of the boot. 53.7 s to the launcher.</td><td>40 s (the log of the emulator shows 42.7 s)</td></tr>
-        <tr><td>CPU use, idle at the home screen</td><td>0.22 cores (1.8% of 12 threads)</td><td>2.04 cores (17.0%)</td></tr>
-        <tr><td>CPU use, scrolling and opening apps</td><td>1.04 cores (8.6%)</td><td>2.00 cores (16.6%)</td></tr>
-        <tr><td>GPU use, idle</td><td>0%</td><td>5.8% on average</td></tr>
-        <tr><td>GPU use, scrolling</td><td>12.4% on average. 23.2% at the peak.</td><td>5.3% on average. 8.7% at the peak.</td></tr>
-        <tr><td>Graphics memory, idle</td><td>156 MB dedicated and 121 MB shared</td><td>479 MB dedicated and 142 MB shared</td></tr>
-        <tr><td>Memory in RAM, idle</td><td>130 MB with the memory diet (about 2.7 GB without the diet)</td><td>2,886 MB</td></tr>
-        <tr><td>Memory in RAM, scrolling</td><td>214 MB with the diet</td><td>2,942 MB</td></tr>
-        <tr><td>Memory that Windows keeps in reserve</td><td>About 3.2 GB</td><td>4.2 GB when idle. 4.4 GB when scrolling.</td></tr>
-      </tbody></table></div>
+      <h3>Sarvadrishti next to each emulator</h3>
+      <div class="table-wrap swap-wrap">
+        <table class="bench cmp swap">
+          <thead><tr><th>Measure</th><th>Sarvadrishti</th><th class="swap-head"><span class="swap-name">Google Android Emulator</span><span class="swap-tag" data-kind="measured">Measured here</span></th></tr></thead>
+          <tbody>
+            <tr class="grp"><th colspan="3">Measured on this laptop</th></tr>
+            <tr><td class="swap-l">Time to the home screen</td><td class="swap-o">47.9 s. Launcher: 53.7 s.</td><td class="swap-cell">40 s (log: 42.7 s)</td></tr>
+            <tr><td class="swap-l">CPU use, idle</td><td class="swap-o">0.22 cores (1.8%)</td><td class="swap-cell">2.04 cores (17.0%)</td></tr>
+            <tr><td class="swap-l">CPU use, scrolling</td><td class="swap-o">1.04 cores (8.6%)</td><td class="swap-cell">2.00 cores (16.6%)</td></tr>
+            <tr><td class="swap-l">GPU use, idle</td><td class="swap-o">0%</td><td class="swap-cell">5.8%</td></tr>
+            <tr><td class="swap-l">GPU use, scrolling</td><td class="swap-o">12.4% (peak 23.2%)</td><td class="swap-cell">5.3% (peak 8.7%)</td></tr>
+            <tr><td class="swap-l">Graphics memory, idle</td><td class="swap-o">156 MB + 121 MB shared</td><td class="swap-cell">479 MB + 142 MB shared</td></tr>
+            <tr><td class="swap-l">Memory in RAM, idle</td><td class="swap-o">130 MB (2.7 GB without diet)</td><td class="swap-cell">2,886 MB</td></tr>
+            <tr><td class="swap-l">Memory in RAM, scrolling</td><td class="swap-o">214 MB</td><td class="swap-cell">2,942 MB</td></tr>
+            <tr><td class="swap-l">Memory Windows keeps</td><td class="swap-o">About 3.2 GB</td><td class="swap-cell">4.2 to 4.4 GB</td></tr>
+            <tr class="grp"><th colspan="3">Published by the vendor</th></tr>
+            <tr><td class="swap-l">Minimum RAM</td><td class="swap-o">2 GB phone (tested)</td><td class="swap-cell">16 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td></tr>
+            <tr><td class="swap-l">Recommended</td><td class="swap-o">2 to 3 GB (Auto)</td><td class="swap-cell">32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td></tr>
+            <tr><td class="swap-l">Root access</td><td class="swap-o">adb root, writable /system</td><td class="swap-cell">Not on Play Store images <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Others: writable system <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a></td></tr>
+            <tr><td class="swap-l">ARM apps on Windows</td><td class="swap-o">Optional translator</td><td class="swap-cell">Yes, for development only <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a></td></tr>
+            <tr><td class="swap-l">Price</td><td class="swap-o">Free, Apache-2.0</td><td class="swap-cell">Free <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
+            <tr><td class="swap-l">Speed claim by the vendor</td><td class="swap-o">See the measured rows</td><td class="swap-cell">Not checked</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="swap-dots" role="group" aria-label="Choose the emulator to compare"><button type="button" class="swap-dot" data-i="0" aria-label="Show Google Android Emulator" aria-pressed="true">Google</button><button type="button" class="swap-dot" data-i="1" aria-label="Show BlueStacks 5" aria-pressed="false">BlueStacks</button><button type="button" class="swap-dot" data-i="2" aria-label="Show Genymotion Desktop" aria-pressed="false">Genymotion</button><button type="button" class="swap-dot" data-i="3" aria-label="Show LDPlayer 9" aria-pressed="false">LDPlayer</button><button type="button" class="swap-dot" data-i="4" aria-label="Show NoxPlayer" aria-pressed="false">NoxPlayer</button><button type="button" class="swap-dot" data-i="5" aria-label="Show MEmu Play" aria-pressed="false">MEmu</button></div>
+      <p class="muted swap-note">The table shows 1 emulator every 3.5 s. Move the cursor over it to stop it, or select a name. We measured only the Google emulator. The full wording and sources are in the tables below.</p>
+      <details class="swap-how"><summary>How we measured</summary>
+        <p class="muted">The test used the same laptop (i5-11400H, 12 threads, 16 GB of RAM) and the same Android 13 Google APIs x86_64 image. The phone had 2 GB of memory and 2 CPUs. It used the graphics card of the PC and a window. Each emulator did a cold start. The Google emulator was version 37.1.11. Each test ran 1 time. Windows counters gave the values. Sarvadrishti ran with the memory diet on. In this test, the Google emulator started faster and used less GPU. "None found" and "Not checked" mean what they say: we found nothing, or we did not look.</p>
+      </details>
+      <script type="application/json" id="cmp-data">{"labels": [["Time to the home screen", "Time to home"], ["CPU use, idle", "CPU idle"], ["CPU use, scrolling", "CPU active"], ["GPU use, idle", "GPU idle"], ["GPU use, scrolling", "GPU active"], ["Graphics memory, idle", "GPU memory"], ["Memory in RAM, idle", "RAM idle"], ["Memory in RAM, scrolling", "RAM active"], ["Memory Windows keeps", "Reserved"], ["Minimum RAM", "Min RAM"], ["Recommended", "Advised RAM"], ["Root access", "Root"], ["ARM apps on Windows", "ARM apps"], ["Price", "Price"], ["Speed claim by the vendor", "Own claim"]], "ours": [["47.9 s. Launcher: 53.7 s.", "47.9 s"], ["0.22 cores (1.8%)", "0.22 cores"], ["1.04 cores (8.6%)", "1.04 cores"], ["0%", "0%"], ["12.4% (peak 23.2%)", "12.4%"], ["156 MB + 121 MB shared", "156 MB"], ["130 MB (2.7 GB without diet)", "130 MB"], ["214 MB", "214 MB"], ["About 3.2 GB", "3.2 GB"], ["2 GB phone (tested)", "2 GB phone"], ["2 to 3 GB (Auto)", "2 to 3 GB"], ["adb root, writable /system", "Yes (tested)"], ["Optional translator", "Optional"], ["Free, Apache-2.0", "Free"], ["See the measured rows", "-"]], "emus": [{"name": "Google Android Emulator", "tag": "Measured here", "kind": "measured", "cells": [["40 s (log: 42.7 s)", "40 s"], ["2.04 cores (17.0%)", "2.04 cores"], ["2.00 cores (16.6%)", "2.00 cores"], ["5.8%", "5.8%"], ["5.3% (peak 8.7%)", "5.3%"], ["479 MB + 142 MB shared", "479 MB"], ["2,886 MB", "2,886 MB"], ["2,942 MB", "2,942 MB"], ["4.2 to 4.4 GB", "4.2 GB"], ["16 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>", "16 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>"], ["32 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>", "32 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>"], ["Not on Play Store images <a href=\"https://developer.android.com/studio/run/managing-avds\" target=\"_blank\" rel=\"noopener\">[G3]<\/a>. Others: writable system <a href=\"https://developer.android.com/studio/run/emulator-commandline\" target=\"_blank\" rel=\"noopener\">[G4]<\/a>", "Not on Play images <a href=\"https://developer.android.com/studio/run/managing-avds\" target=\"_blank\" rel=\"noopener\">[G3]<\/a>"], ["Yes, for development only <a href=\"https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[G5]<\/a>", "Yes, dev only <a href=\"https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[G5]<\/a>"], ["Free <a href=\"https://developer.android.com/studio\" target=\"_blank\" rel=\"noopener\">[G6]<\/a>", "Free <a href=\"https://developer.android.com/studio\" target=\"_blank\" rel=\"noopener\">[G6]<\/a>"], ["Not checked", "Not checked"]]}, {"name": "BlueStacks 5", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["4 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>", "4 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>"], ["8 GB and an SSD <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>", "8 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>"], ["No official page found", "Not found"], ["No official page found", "Not found"], ["Free; a paid version exists <a href=\"https://www.bluestacks.com/download.html\" target=\"_blank\" rel=\"noopener\">[B3]<\/a>", "Free <a href=\"https://www.bluestacks.com/download.html\" target=\"_blank\" rel=\"noopener\">[B3]<\/a>"], ["Own test: lowest RAM <a href=\"https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html\" target=\"_blank\" rel=\"noopener\">[B2]<\/a>", "Own test <a href=\"https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html\" target=\"_blank\" rel=\"noopener\">[B2]<\/a>"]]}, {"name": "Genymotion Desktop", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["16 GB or more <a href=\"https://docs.genymotion.com/desktop/Get_started/Requirements/\" target=\"_blank\" rel=\"noopener\">[M1]<\/a>", "16 GB+ <a href=\"https://docs.genymotion.com/desktop/Get_started/Requirements/\" target=\"_blank\" rel=\"noopener\">[M1]<\/a>"], ["4 to 8 GB for each device <a href=\"https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable\" target=\"_blank\" rel=\"noopener\">[M5]<\/a>", "4 to 8 GB <a href=\"https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable\" target=\"_blank\" rel=\"noopener\">[M5]<\/a>"], ["Switch for Android 10+ <a href=\"https://docs.genymotion.com/features/root/\" target=\"_blank\" rel=\"noopener\">[M2]<\/a>. Grayed out for the author.", "Grayed out <a href=\"https://docs.genymotion.com/features/root/\" target=\"_blank\" rel=\"noopener\">[M2]<\/a>"], ["Not on Windows desktop <a href=\"https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html\" target=\"_blank\" rel=\"noopener\">[M4]<\/a>", "No <a href=\"https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html\" target=\"_blank\" rel=\"noopener\">[M4]<\/a>"], ["Free for personal use; $239.99 a year <a href=\"https://www.genymotion.com/pricing/\" target=\"_blank\" rel=\"noopener\">[M3]<\/a>", "Free, personal <a href=\"https://www.genymotion.com/pricing/\" target=\"_blank\" rel=\"noopener\">[M3]<\/a>"], ["None found", "None found"]]}, {"name": "LDPlayer 9", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["2 GB <a href=\"https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L1]<\/a>", "2 GB <a href=\"https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L1]<\/a>"], ["16 GB, Core i5-10500 <a href=\"https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L2]<\/a>", "16 GB <a href=\"https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L2]<\/a>"], ["Settings, Other, Root <a href=\"https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html\" target=\"_blank\" rel=\"noopener\">[L3]<\/a>", "In settings <a href=\"https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html\" target=\"_blank\" rel=\"noopener\">[L3]<\/a>"], ["No official page found", "Not found"], ["Not checked", "Not checked"], ["Own test: less CPU than BlueStacks <a href=\"https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html\" target=\"_blank\" rel=\"noopener\">[L4]<\/a>", "Own test <a href=\"https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html\" target=\"_blank\" rel=\"noopener\">[L4]<\/a>"]]}, {"name": "NoxPlayer", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["4 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>", "4 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>"], ["8 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>", "8 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>"], ["Root switch in settings (old docs) <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>", "In settings <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>"], ["Not checked", "Not checked"], ["Called free, not verified <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>", "Not verified <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>"], ["Not checked", "Not checked"]]}, {"name": "MEmu Play", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["2 GB; 4 GB on 64-bit <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>", "2 to 4 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>"], ["8 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>", "8 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>"], ["Root mode in settings (2016 manual) <a href=\"https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf\" target=\"_blank\" rel=\"noopener\">[U2]<\/a>", "In settings <a href=\"https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf\" target=\"_blank\" rel=\"noopener\">[U2]<\/a>"], ["Not checked", "Not checked"], ["Not checked", "Not checked"], ["Not checked", "Not checked"]]}]}</script>
       <h3>Published figures for each emulator</h3>
       <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Emulator</th><th>Minimum RAM</th><th>Recommended</th><th>Root access</th><th>ARM apps on Windows</th><th>Price</th></tr></thead><tbody>
         <tr><td>Sarvadrishti</td><td>Phone: 2 GB (tested). PC minimum: not tested.</td><td>Auto mode selects 2 to 3 GB. Ideal: 4 CPUs and 3 GB.</td><td><code>adb root</code> and a writable <code>/system</code> (tested)</td><td>An optional translator from a third party (tested with 1 game)</td><td>Free. Apache-2.0.</td></tr>
@@ -1198,6 +1250,47 @@ Sarvadrishti.bat</code></pre>
 (() => { const g = document.querySelector('.bento'); if (!g) return;
   g.addEventListener('pointermove', (e) => { const c = e.target.closest('.bcard'); if (!c) return; const r = c.getBoundingClientRect();
     c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true }); })();
+</script>
+<script>
+(() => {
+  const dataEl = document.getElementById('cmp-data'); const tbl = document.querySelector('table.swap'); if (!dataEl || !tbl) return;
+  const D = JSON.parse(dataEl.textContent), P = D.emus, wrap = tbl.closest('.swap-wrap');
+  const rows = [...tbl.querySelectorAll('tbody tr:not(.grp)')];
+  const labels = rows.map((r) => r.querySelector('.swap-l')), ours = rows.map((r) => r.querySelector('.swap-o')), cells = rows.map((r) => r.querySelector('.swap-cell'));
+  const name = tbl.querySelector('.swap-name'), tag = tbl.querySelector('.swap-tag'), dots = [...document.querySelectorAll('.swap-dot')];
+  const mqm = matchMedia('(max-width: 640px)'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = 0, hover = false, holdUntil = 0, busy = false;
+  const fill = () => {
+    const m = mqm.matches ? 1 : 0, p = P[i]; name.textContent = p.name; tag.textContent = p.tag; tag.dataset.kind = p.kind;
+    rows.forEach((_, k) => {
+      labels[k].textContent = D.labels[k][m]; ours[k].innerHTML = D.ours[k][m];
+      cells[k].innerHTML = p.cells[k][m]; cells[k].classList.toggle('nm', p.cells[k][0] === 'Not measured');
+    });
+    dots.forEach((d, k) => d.setAttribute('aria-pressed', String(k === i)));
+  };
+  // Table ki unchai sabse lambe panel jitni (desktop aur mobile dono ke liye alag), taaki swap par page na kude.
+  const lock = () => {
+    const keep = i; wrap.style.minHeight = ''; let mx = 0;
+    for (let k = 0; k < P.length; k++) { i = k; fill(); mx = Math.max(mx, wrap.offsetHeight); }
+    i = keep; fill(); wrap.style.minHeight = mx + 'px';
+  };
+  const show = (n) => {
+    if (n === i || busy) return; i = n;
+    if (reduce) { fill(); return; }
+    busy = true; tbl.classList.add('swapping');
+    setTimeout(() => {
+      fill(); cells.forEach((c, k) => { c.style.transitionDelay = (k * 20) + 'ms'; });
+      tbl.classList.remove('swapping');
+      setTimeout(() => { cells.forEach((c) => { c.style.transitionDelay = ''; }); busy = false; }, 600);
+    }, 260);
+  };
+  fill(); lock();
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(lock, 200); });
+  mqm.addEventListener('change', lock);
+  dots.forEach((d, k) => d.addEventListener('click', () => { holdUntil = Date.now() + 9000; show(k); }));
+  [wrap, ...dots].forEach((el) => { el.addEventListener('pointerenter', () => { hover = true; }); el.addEventListener('pointerleave', () => { hover = false; }); el.addEventListener('focusin', () => { hover = true; }); el.addEventListener('focusout', () => { hover = false; }); });
+  if (!reduce) setInterval(() => { if (hover || document.hidden || Date.now() < holdUntil) return; show((i + 1) % P.length); }, 3500);
+})();
 </script>
 </body>
 </html>
