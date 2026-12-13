@@ -335,7 +335,84 @@
   }
 
   /* Sections */
-  section.block { margin-top: 72px; }
+  section.block { margin-top: 64px; }
+
+  /* ---- Restructured page: short sections, head-to-head chart, fold-out details ---- */
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0 0; }
+  .chips li { font-size: .82rem; padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); }
+  .chips li a { color: inherit; text-decoration: none; }
+  .chips li:has(a):hover { border-color: var(--accent); color: var(--accent); }
+  .chips li.soon { border-style: dashed; color: var(--warn); border-color: var(--warn); }
+  .why { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: start; }
+  .why-story p { margin: 0 0 12px; font-size: 1.12rem; line-height: 1.5; max-width: 46ch; }
+  .why-story code, .bcard code { font-family: var(--mono); font-size: .88em; background: var(--raised); padding: 1px 6px; border-radius: 6px; }
+  .why-cards { display: grid; gap: 14px; }
+  .more-link { display: inline-block; margin-top: 6px; color: var(--accent); font-weight: 600; text-decoration: none; border-bottom: 1px solid transparent; }
+  .more-link:hover { border-bottom-color: var(--accent); }
+  /* Duel chart: har row me ours baayein, Google daayein, beech me label; chhota bar behtar. */
+  .duel { margin-top: 8px; padding: 18px 22px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-sm); position: relative; }
+  .duel-head { display: grid; grid-template-columns: 1fr 170px 1fr; font-weight: 650; font-size: .92rem; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+  .duel-head span:first-child { text-align: right; color: var(--accent); padding-right: 14px; }
+  .duel-head span:last-child { grid-column: 3; padding-left: 14px; color: var(--muted); }
+  .duel-row { display: grid; grid-template-columns: 1fr 170px 1fr; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
+  .duel-row:last-child { border-bottom: 0; }
+  .d-label { text-align: center; font-size: .84rem; color: var(--muted); padding: 0 8px; }
+  .d-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .d-ours { justify-content: flex-end; flex-direction: row; }
+  .d-ours .d-bar { order: 0; } .d-ours b { order: -1; }
+  .d-side b { font-family: var(--mono); font-size: .84rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .d-bar { display: block; height: 14px; border-radius: 4px; flex: none; width: calc(var(--w) * .62); max-width: 62%; }
+  .d-ours .d-bar { background: var(--accent); opacity: .42; transform-origin: right; }
+  .d-goog .d-bar { background: var(--muted); opacity: .38; transform-origin: left; }
+  .duel-row[data-win="ours"] .d-ours .d-bar { opacity: 1; box-shadow: 0 0 18px -4px var(--accent-glow); }
+  .duel-row[data-win="ours"] .d-ours b { color: var(--accent); font-weight: 700; }
+  .duel-row[data-win="google"] .d-goog .d-bar { opacity: .85; }
+  .duel-row[data-win="google"] .d-goog b { color: var(--text); font-weight: 700; }
+  .duel-verdict { margin: 14px 0 0; font-size: 1rem; max-width: 70ch; }
+  .others { margin-top: 26px; padding-top: 18px; border-top: 1px dashed var(--line); }
+  .others h3 { margin: 0 0 10px; font-size: .98rem; }
+  .others-list { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+  .others-list li { display: inline-flex; gap: 7px; align-items: baseline; padding: 5px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: .84rem; }
+  .others-list b { font-family: var(--mono); font-weight: 600; }
+  .others .muted { font-size: .82rem; margin: 0 0 6px; max-width: 80ch; }
+  .steps3 { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0; margin: 0 0 20px; }
+  .steps3 li { counter-increment: s; position: relative; padding: 18px 18px 16px 58px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+  .steps3 li::before { content: counter(s); position: absolute; left: 16px; top: 16px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .9rem; }
+  .steps3 b { display: block; margin-bottom: 4px; }
+  .steps3 span { color: var(--muted); font-size: .9rem; }
+  #details > h2 { margin: 0 0 14px; font-size: 1.4rem; letter-spacing: -.01em; }
+  details.more { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); margin-bottom: 10px; overflow: clip; }
+  details.more > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; font-weight: 650; transition: background .2s ease; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary:hover { background: var(--raised); }
+  details.more > summary small { color: var(--muted); font-weight: 400; font-size: .84rem; margin-left: auto; }
+  details.more > summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: var(--accent); transition: transform .2s ease; }
+  details.more[open] > summary::after { transform: rotate(45deg); }
+  details.more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  details.more .more-body { padding: 4px 18px 18px; }
+  details.more .more-body .sec-head { margin-bottom: 12px; }
+  #forensics .more-body { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .why { grid-template-columns: 1fr; } .steps3 { grid-template-columns: 1fr; } #forensics .more-body { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    .duel { padding: 14px 12px 6px; }
+    .duel-head { grid-template-columns: 1fr 1fr; }
+    .duel-head span:first-child { text-align: left; padding: 0; }
+    .duel-head span:last-child { grid-column: 2; }
+    .duel-row { grid-template-columns: 1fr 1fr; row-gap: 4px; padding: 10px 0; }
+    .d-label { grid-column: 1 / -1; grid-row: 1; text-align: left; padding: 0; font-weight: 600; color: var(--text); }
+    .d-ours { grid-row: 2; justify-content: flex-start; flex-direction: row-reverse; }
+    .d-goog { grid-row: 2; }
+    .d-ours .d-bar { transform-origin: left; }
+    .d-bar { width: calc(var(--w) * .5); }
+    details.more > summary small { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .duel:not(.in) .d-bar { transform: scaleX(0); }
+    .duel .d-bar { transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+    .duel .duel-row:nth-child(3) .d-bar { transition-delay: .05s; } .duel .duel-row:nth-child(4) .d-bar { transition-delay: .1s; }
+    .duel .duel-row:nth-child(5) .d-bar { transition-delay: .15s; } .duel .duel-row:nth-child(6) .d-bar { transition-delay: .2s; }
+    .duel .duel-row:nth-child(7) .d-bar { transition-delay: .25s; } .duel .duel-row:nth-child(8) .d-bar { transition-delay: .3s; }
+  }
 
   /* ---- Comparison table: emulator swap (3.5 s), compact so it fits 1 desktop screen ---- */
   table.bench.swap { table-layout: fixed; width: 100%; font-size: .84rem; line-height: 1.3; }
@@ -692,13 +769,11 @@
       <span class="ver-pill">v0.1.0-preview.2</span>
       <span class="spacer"></span>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#features">Features</a>
-        <a href="#benchmarks">Benchmarks</a>
-        <a href="#resources">Resources</a>
-        <a href="#compare">Compare</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#roadmap">Roadmap</a>
-        <a href="#quickstart">Quick Start</a>
+        <a href="#what">What</a>
+        <a href="#why">Why</a>
+        <a href="#versus">Versus</a>
+        <a href="#try">Try it</a>
+        <a href="#details">Details</a>
         <a href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
           GitHub
@@ -715,8 +790,8 @@
   <main id="top" class="container">
     <section class="hero">
       <div class="hero-copy">
-        <h1>Android on Windows, open down to the hypervisor.</h1>
-        <p class="lead">Built in Rust on WHPX. Run each Android app in its own Windows window, capture packets and DNS lookups, and dump RAM from outside the guest.</p>
+        <h1>An open Android emulator for Windows.</h1>
+        <p class="lead">Written in Rust. Each app opens in its own window. You can see and change everything inside the phone.</p>
         <div class="cta-row">
           <a class="btn primary" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-v0.1.0-preview.2-windows-x86_64.zip">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -792,10 +867,10 @@
       </div>
     </div>
 
-    <section id="features" class="block">
+    <section id="what" class="block">
       <div class="sec-head">
-        <h2>Everything included, open source</h2>
-        <p>Android emulator for Windows in Rust: x86_64 and ARM64 apps, one window per app, live traffic and memory inspection, App Focus for malware analysis, and a writable system.</p>
+        <h2>What you get</h2>
+        <p>A full Android phone on your PC. You can see and change everything in it.</p>
       </div>
       <div class="bento">
         <article class="bcard span2">
@@ -810,76 +885,175 @@
           </svg>
           <div class="bcard-ico"><img src="icons/layers.svg" alt=""></div>
           <h3>Its own engine, in Rust</h3>
-          <p>A virtual machine on Windows' built-in hypervisor (WHPX), with no third-party crates in the engine.</p>
+          <p>A virtual machine on the Windows hypervisor (WHPX). The engine uses no third-party crates.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/memory-stick.svg" alt=""></div>
-          <h3>Light</h3>
-          <p>Starts with 1 CPU and 2 GB of phone memory; booted 10 of 10 times on a single core.</p>
-        </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/gauge.svg" alt=""></div>
-          <h3>Quick apps</h3>
-          <p>Opened Settings 2–4× faster than Google's emulator <a href="#benchmarks">in our benchmarks</a>.</p>
+          <h3>Starts light</h3>
+          <p>From 1 CPU and 2 GB. Auto mode fits your PC.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/arrow-down-up.svg" alt=""></div>
-          <h3>x86 and ARM</h3>
-          <p>x86_64 apps natively; 64-bit ARM apps through an optional translator.</p>
+          <h3>x86 and ARM apps</h3>
+          <p>x86_64 apps run natively. ARM64 apps use an optional translator.</p>
         </article>
         <article class="bcard">
-          <div class="bcard-ico"><img src="icons/refresh-cw.svg" alt=""></div>
-          <h3>Swappable Android ROMs <span class="tag">in development</span></h3>
-          <p>Choose the Android version or ROM the phone runs. Today it runs Android 13.</p>
-        </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/layout-grid.svg" alt=""></div>
-          <h3>Apps like Windows apps</h3>
-          <p>One window per app, desktop shortcuts with the app's own icon, drag in an APK.</p>
-        </article>
-        <article class="bcard span2">
           <div class="bcard-ico"><img src="icons/search.svg" alt=""></div>
           <h3>See everything</h3>
-          <p>Full packet capture, DNS, RAM dumps with every string, CPU and disk graphs, all live — recorded by the host outside Android.</p>
-        </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/scan-line.svg" alt=""></div>
-          <h3>App Focus</h3>
-          <p>One app only: block everyone else, get its pcap, its memory and its stats.</p>
+          <p>Packets, DNS and RAM dumps. Recorded outside Android, where apps cannot reach.</p>
         </article>
         <article class="bcard">
           <div class="bcard-ico"><img src="icons/wrench.svg" alt=""></div>
           <h3>Change everything</h3>
-          <p><code>adb root</code>, writable <code>/system</code>, editable build properties, all source open.</p>
+          <p><code>adb root</code>, a writable <code>/system</code> and editable build properties.</p>
         </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/download.svg" alt=""></div>
-          <h3>One-click setup</h3>
-          <p><code>Sarvadrishti.bat</code> checks, repairs and installs; every download is pinned and checksummed.</p>
-        </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/activity.svg" alt=""></div>
-          <h3>Your graphics card</h3>
-          <p>The phone's screen is drawn on your GPU via gfxstream.</p>
-        </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/lock.svg" alt=""></div>
-          <h3>Private</h3>
-          <p>No account; the emulator itself sends no telemetry; offline mode for unknown apps; your data stays on the drive you pick.</p>
-        </article>
-        <article class="bcard">
-          <div class="bcard-ico"><img src="icons/badge-check.svg" alt=""></div>
-          <h3>Free</h3>
-          <p>Apache-2.0, commercial use allowed — <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/#licence" target="_blank" rel="noopener">just give credit</a>.</p>
-        </article>
+      </div>
+      <ul class="chips" aria-label="More features">
+        <li>One window per app</li><li>Drop in an APK</li><li>App Focus</li><li>Analysis mode</li><li>Decoy phone</li>
+        <li>Memory diet</li><li>One-click setup</li><li>No telemetry</li><li><a href="https://github.com/chandranshgupta/sarvadrishti-emulator/#licence" target="_blank" rel="noopener">Free, Apache-2.0 (give credit)</a></li><li class="soon">Swappable ROMs (in development)</li>
+      </ul>
+    </section>
+
+    <section id="why" class="block">
+      <div class="sec-head">
+        <h2>Why it exists</h2>
+      </div>
+      <div class="why">
+        <div class="why-story">
+          <p>Some malware reads <code>build.prop</code> to find out if it runs in an emulator.</p>
+          <p>I wanted to change those values. Play Store images are locked. A Magisk module failed. The root switch in Genymotion was grayed out.</p>
+          <p><strong>So I built an emulator where you can change them.</strong></p>
+          <a class="more-link" href="https://github.com/chandranshgupta/sarvadrishti-emulator#the-story-behind-it" target="_blank" rel="noopener">Read the full story</a>
+        </div>
+        <div class="why-cards">
+          <article class="bcard"><h3>For analysts</h3><p>Offline mode, a decoy phone with bait files, a detector that shows what left the phone, and App Focus for 1 app at a time.</p></article>
+          <article class="bcard"><h3>For everyday use</h3><p>Double-click, press Start, and open apps like Windows programs.</p></article>
+        </div>
       </div>
     </section>
 
-    <section id="benchmarks" class="block">
+    <section id="versus" class="block">
       <div class="sec-head">
-        <h2>Sarvadrishti opens the Settings app 2 to 4 times faster than the Google emulator</h2>
-        <p>The test used the same Android 13 image, the same number of phone CPUs and the same number of PC cores for each emulator. Each result is the median of 3 runs. Both emulators used software rendering. In 2 of the 5 tests, the Google emulator booted faster.</p>
+        <h2>Is it better? In some ways.</h2>
+        <p>Measured against Google's Android Emulator on the same laptop. A shorter bar is better.</p>
       </div>
+      <div class="duel" id="duel" role="img" aria-label="Sarvadrishti and the Google emulator, measured on the same laptop">
+        <div class="duel-head"><span>Sarvadrishti</span><span>Google Android Emulator</span></div>
+        <div class="duel-row" data-win="ours">
+          <div class="d-side d-ours"><b>0.22 cores</b><i class="d-bar" style="--w:10.8%"></i></div>
+          <div class="d-label">CPU, idle</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:100.0%"></i><b>2.04 cores</b></div>
+        </div>
+        <div class="duel-row" data-win="ours">
+          <div class="d-side d-ours"><b>1.04 cores</b><i class="d-bar" style="--w:52.0%"></i></div>
+          <div class="d-label">CPU, scrolling</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:100.0%"></i><b>2.00 cores</b></div>
+        </div>
+        <div class="duel-row" data-win="ours">
+          <div class="d-side d-ours"><b>130 MB</b><i class="d-bar" style="--w:4.5%"></i></div>
+          <div class="d-label">Memory in RAM, idle</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:100.0%"></i><b>2,886 MB</b></div>
+        </div>
+        <div class="duel-row" data-win="ours">
+          <div class="d-side d-ours"><b>3.2 GB</b><i class="d-bar" style="--w:76.2%"></i></div>
+          <div class="d-label">Memory Windows keeps</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:100.0%"></i><b>4.2 GB</b></div>
+        </div>
+        <div class="duel-row" data-win="ours">
+          <div class="d-side d-ours"><b>156 MB</b><i class="d-bar" style="--w:32.6%"></i></div>
+          <div class="d-label">GPU memory, idle</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:100.0%"></i><b>479 MB</b></div>
+        </div>
+        <div class="duel-row" data-win="google">
+          <div class="d-side d-ours"><b>12.4%</b><i class="d-bar" style="--w:100.0%"></i></div>
+          <div class="d-label">GPU busy, scrolling</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:42.7%"></i><b>5.3%</b></div>
+        </div>
+        <div class="duel-row" data-win="google">
+          <div class="d-side d-ours"><b>47.9 s</b><i class="d-bar" style="--w:100.0%"></i></div>
+          <div class="d-label">Boot done</div>
+          <div class="d-side d-goog"><i class="d-bar" style="--w:83.5%"></i><b>40 s</b></div>
+        </div>
+      </div>
+      <p class="duel-verdict"><strong>Sarvadrishti wins 5 of 7.</strong> The Google emulator boots faster and uses less GPU. Sarvadrishti used its memory diet in this test (2.7 GB without it). 1 run each.</p>
+      <div class="others">
+        <h3>Other emulators: the PC RAM each vendor says it needs</h3>
+        <ul class="others-list"><li><span>Google</span><b>16 GB</b><a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></li><li><span>Genymotion</span><b>16 GB or more</b><a href="https://docs.genymotion.com/desktop/Get_started/Requirements/" target="_blank" rel="noopener">[M1]</a></li><li><span>BlueStacks</span><b>4 GB</b><a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></li><li><span>Nox</span><b>4 GB</b><a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></li><li><span>MEmu</span><b>2 to 4 GB</b><a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a></li><li><span>LDPlayer</span><b>2 GB</b><a href="https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html" target="_blank" rel="noopener">[L1]</a></li></ul>
+        <p class="muted">Published by the vendors. We did not measure these emulators. Sarvadrishti: a 2 GB phone works (tested); the PC minimum is not tested.</p>
+        <a class="more-link" href="#compare" data-open="compare">Open the full comparison with sources</a>
+      </div>
+    </section>
+
+    <section id="try" class="block">
+      <div class="sec-head">
+        <h2>Try it in 3 steps</h2>
+        <p>Pre-release. Windows 10 or 11, with virtualization and Windows Hypervisor Platform on. Android 13 only for now. Tested on 1 laptop.</p>
+      </div>
+      <ol class="steps3">
+        <li><b>Download the zip</b><span>Keep all the files together.</span></li>
+        <li><b>Open the Control Center</b><span>It finds its engine by itself.</span></li>
+        <li><b>Press Start</b><span>Auto mode picks CPUs, memory and graphics.</span></li>
+      </ol>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/chandranshgupta/sarvadrishti-emulator/releases/download/v0.1.0-preview.2/sarvadrishti-v0.1.0-preview.2-windows-x86_64.zip">Download for Windows</a>
+        <a class="btn" href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </section>
+
+    <section id="details" class="block">
+      <h2>All the details</h2>
+      <details class="more" id="compare"><summary><span>Full comparison with sources</span><small>6 emulators, every figure sourced</small></summary><div class="more-body">
+<div class="sec-head"><p>We measured the Google emulator on the same laptop. For the other emulators, the figures come from the vendors. Each figure has a source. "No official page found" means that we looked and did not find an official page.</p></div>
+      <h3>Sarvadrishti next to each emulator</h3>
+      <div class="table-wrap swap-wrap">
+        <table class="bench cmp swap">
+          <thead><tr><th>Measure</th><th>Sarvadrishti</th><th class="swap-head"><span class="swap-name">Google Android Emulator</span><span class="swap-tag" data-kind="measured">Measured here</span></th></tr></thead>
+          <tbody>
+            <tr class="grp"><th colspan="3">Measured on this laptop</th></tr>
+            <tr><td class="swap-l">Time to the home screen</td><td class="swap-o">47.9 s. Launcher: 53.7 s.</td><td class="swap-cell">40 s (log: 42.7 s)</td></tr>
+            <tr><td class="swap-l">CPU use, idle</td><td class="swap-o">0.22 cores (1.8%)</td><td class="swap-cell">2.04 cores (17.0%)</td></tr>
+            <tr><td class="swap-l">CPU use, scrolling</td><td class="swap-o">1.04 cores (8.6%)</td><td class="swap-cell">2.00 cores (16.6%)</td></tr>
+            <tr><td class="swap-l">GPU use, idle</td><td class="swap-o">0%</td><td class="swap-cell">5.8%</td></tr>
+            <tr><td class="swap-l">GPU use, scrolling</td><td class="swap-o">12.4% (peak 23.2%)</td><td class="swap-cell">5.3% (peak 8.7%)</td></tr>
+            <tr><td class="swap-l">Graphics memory, idle</td><td class="swap-o">156 MB + 121 MB shared</td><td class="swap-cell">479 MB + 142 MB shared</td></tr>
+            <tr><td class="swap-l">Memory in RAM, idle</td><td class="swap-o">130 MB (2.7 GB without diet)</td><td class="swap-cell">2,886 MB</td></tr>
+            <tr><td class="swap-l">Memory in RAM, scrolling</td><td class="swap-o">214 MB</td><td class="swap-cell">2,942 MB</td></tr>
+            <tr><td class="swap-l">Memory Windows keeps</td><td class="swap-o">About 3.2 GB</td><td class="swap-cell">4.2 to 4.4 GB</td></tr>
+            <tr class="grp"><th colspan="3">Published by the vendor</th></tr>
+            <tr><td class="swap-l">Minimum RAM</td><td class="swap-o">2 GB phone (tested)</td><td class="swap-cell">16 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td></tr>
+            <tr><td class="swap-l">Recommended</td><td class="swap-o">2 to 3 GB (Auto)</td><td class="swap-cell">32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td></tr>
+            <tr><td class="swap-l">Root access</td><td class="swap-o">adb root, writable /system</td><td class="swap-cell">Not on Play Store images <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Others: writable system <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a></td></tr>
+            <tr><td class="swap-l">ARM apps on Windows</td><td class="swap-o">Optional translator</td><td class="swap-cell">Yes, for development only <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a></td></tr>
+            <tr><td class="swap-l">Price</td><td class="swap-o">Free, Apache-2.0</td><td class="swap-cell">Free <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
+            <tr><td class="swap-l">Speed claim by the vendor</td><td class="swap-o">See the measured rows</td><td class="swap-cell">Not checked</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="swap-dots" role="group" aria-label="Choose the emulator to compare"><button type="button" class="swap-dot" data-i="0" aria-label="Show Google Android Emulator" aria-pressed="true">Google</button><button type="button" class="swap-dot" data-i="1" aria-label="Show BlueStacks 5" aria-pressed="false">BlueStacks</button><button type="button" class="swap-dot" data-i="2" aria-label="Show Genymotion Desktop" aria-pressed="false">Genymotion</button><button type="button" class="swap-dot" data-i="3" aria-label="Show LDPlayer 9" aria-pressed="false">LDPlayer</button><button type="button" class="swap-dot" data-i="4" aria-label="Show NoxPlayer" aria-pressed="false">NoxPlayer</button><button type="button" class="swap-dot" data-i="5" aria-label="Show MEmu Play" aria-pressed="false">MEmu</button></div>
+      <p class="muted swap-note">The table shows 1 emulator every 3.5 s. Move the cursor over it to stop it, or select a name. We measured only the Google emulator. The full wording and sources are in the tables below.</p>
+      <details class="swap-how"><summary>How we measured</summary>
+        <p class="muted">The test used the same laptop (i5-11400H, 12 threads, 16 GB of RAM) and the same Android 13 Google APIs x86_64 image. The phone had 2 GB of memory and 2 CPUs. It used the graphics card of the PC and a window. Each emulator did a cold start. The Google emulator was version 37.1.11. Each test ran 1 time. Windows counters gave the values. Sarvadrishti ran with the memory diet on. In this test, the Google emulator started faster and used less GPU. "None found" and "Not checked" mean what they say: we found nothing, or we did not look.</p>
+      </details>
+      <script type="application/json" id="cmp-data">{"labels": [["Time to the home screen", "Time to home"], ["CPU use, idle", "CPU idle"], ["CPU use, scrolling", "CPU active"], ["GPU use, idle", "GPU idle"], ["GPU use, scrolling", "GPU active"], ["Graphics memory, idle", "GPU memory"], ["Memory in RAM, idle", "RAM idle"], ["Memory in RAM, scrolling", "RAM active"], ["Memory Windows keeps", "Reserved"], ["Minimum RAM", "Min RAM"], ["Recommended", "Advised RAM"], ["Root access", "Root"], ["ARM apps on Windows", "ARM apps"], ["Price", "Price"], ["Speed claim by the vendor", "Own claim"]], "ours": [["47.9 s. Launcher: 53.7 s.", "47.9 s"], ["0.22 cores (1.8%)", "0.22 cores"], ["1.04 cores (8.6%)", "1.04 cores"], ["0%", "0%"], ["12.4% (peak 23.2%)", "12.4%"], ["156 MB + 121 MB shared", "156 MB"], ["130 MB (2.7 GB without diet)", "130 MB"], ["214 MB", "214 MB"], ["About 3.2 GB", "3.2 GB"], ["2 GB phone (tested)", "2 GB phone"], ["2 to 3 GB (Auto)", "2 to 3 GB"], ["adb root, writable /system", "Yes (tested)"], ["Optional translator", "Optional"], ["Free, Apache-2.0", "Free"], ["See the measured rows", "-"]], "emus": [{"name": "Google Android Emulator", "tag": "Measured here", "kind": "measured", "cells": [["40 s (log: 42.7 s)", "40 s"], ["2.04 cores (17.0%)", "2.04 cores"], ["2.00 cores (16.6%)", "2.00 cores"], ["5.8%", "5.8%"], ["5.3% (peak 8.7%)", "5.3%"], ["479 MB + 142 MB shared", "479 MB"], ["2,886 MB", "2,886 MB"], ["2,942 MB", "2,942 MB"], ["4.2 to 4.4 GB", "4.2 GB"], ["16 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>", "16 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>"], ["32 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>", "32 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>"], ["Not on Play Store images <a href=\"https://developer.android.com/studio/run/managing-avds\" target=\"_blank\" rel=\"noopener\">[G3]<\/a>. Others: writable system <a href=\"https://developer.android.com/studio/run/emulator-commandline\" target=\"_blank\" rel=\"noopener\">[G4]<\/a>", "Not on Play images <a href=\"https://developer.android.com/studio/run/managing-avds\" target=\"_blank\" rel=\"noopener\">[G3]<\/a>"], ["Yes, for development only <a href=\"https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[G5]<\/a>", "Yes, dev only <a href=\"https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[G5]<\/a>"], ["Free <a href=\"https://developer.android.com/studio\" target=\"_blank\" rel=\"noopener\">[G6]<\/a>", "Free <a href=\"https://developer.android.com/studio\" target=\"_blank\" rel=\"noopener\">[G6]<\/a>"], ["Not checked", "Not checked"]]}, {"name": "BlueStacks 5", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["4 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>", "4 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>"], ["8 GB and an SSD <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>", "8 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>"], ["No official page found", "Not found"], ["No official page found", "Not found"], ["Free; a paid version exists <a href=\"https://www.bluestacks.com/download.html\" target=\"_blank\" rel=\"noopener\">[B3]<\/a>", "Free <a href=\"https://www.bluestacks.com/download.html\" target=\"_blank\" rel=\"noopener\">[B3]<\/a>"], ["Own test: lowest RAM <a href=\"https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html\" target=\"_blank\" rel=\"noopener\">[B2]<\/a>", "Own test <a href=\"https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html\" target=\"_blank\" rel=\"noopener\">[B2]<\/a>"]]}, {"name": "Genymotion Desktop", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["16 GB or more <a href=\"https://docs.genymotion.com/desktop/Get_started/Requirements/\" target=\"_blank\" rel=\"noopener\">[M1]<\/a>", "16 GB+ <a href=\"https://docs.genymotion.com/desktop/Get_started/Requirements/\" target=\"_blank\" rel=\"noopener\">[M1]<\/a>"], ["4 to 8 GB for each device <a href=\"https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable\" target=\"_blank\" rel=\"noopener\">[M5]<\/a>", "4 to 8 GB <a href=\"https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable\" target=\"_blank\" rel=\"noopener\">[M5]<\/a>"], ["Switch for Android 10+ <a href=\"https://docs.genymotion.com/features/root/\" target=\"_blank\" rel=\"noopener\">[M2]<\/a>. Grayed out for the author.", "Grayed out <a href=\"https://docs.genymotion.com/features/root/\" target=\"_blank\" rel=\"noopener\">[M2]<\/a>"], ["Not on Windows desktop <a href=\"https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html\" target=\"_blank\" rel=\"noopener\">[M4]<\/a>", "No <a href=\"https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html\" target=\"_blank\" rel=\"noopener\">[M4]<\/a>"], ["Free for personal use; $239.99 a year <a href=\"https://www.genymotion.com/pricing/\" target=\"_blank\" rel=\"noopener\">[M3]<\/a>", "Free, personal <a href=\"https://www.genymotion.com/pricing/\" target=\"_blank\" rel=\"noopener\">[M3]<\/a>"], ["None found", "None found"]]}, {"name": "LDPlayer 9", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["2 GB <a href=\"https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L1]<\/a>", "2 GB <a href=\"https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L1]<\/a>"], ["16 GB, Core i5-10500 <a href=\"https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L2]<\/a>", "16 GB <a href=\"https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L2]<\/a>"], ["Settings, Other, Root <a href=\"https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html\" target=\"_blank\" rel=\"noopener\">[L3]<\/a>", "In settings <a href=\"https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html\" target=\"_blank\" rel=\"noopener\">[L3]<\/a>"], ["No official page found", "Not found"], ["Not checked", "Not checked"], ["Own test: less CPU than BlueStacks <a href=\"https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html\" target=\"_blank\" rel=\"noopener\">[L4]<\/a>", "Own test <a href=\"https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html\" target=\"_blank\" rel=\"noopener\">[L4]<\/a>"]]}, {"name": "NoxPlayer", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["4 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>", "4 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>"], ["8 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>", "8 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>"], ["Root switch in settings (old docs) <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>", "In settings <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>"], ["Not checked", "Not checked"], ["Called free, not verified <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>", "Not verified <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>"], ["Not checked", "Not checked"]]}, {"name": "MEmu Play", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["2 GB; 4 GB on 64-bit <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>", "2 to 4 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>"], ["8 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>", "8 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>"], ["Root mode in settings (2016 manual) <a href=\"https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf\" target=\"_blank\" rel=\"noopener\">[U2]<\/a>", "In settings <a href=\"https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf\" target=\"_blank\" rel=\"noopener\">[U2]<\/a>"], ["Not checked", "Not checked"], ["Not checked", "Not checked"], ["Not checked", "Not checked"]]}]}</script>
+      <h3>Published figures for each emulator</h3>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Emulator</th><th>Minimum RAM</th><th>Recommended</th><th>Root access</th><th>ARM apps on Windows</th><th>Price</th></tr></thead><tbody>
+        <tr><td>Sarvadrishti</td><td>Phone: 2 GB (tested). PC minimum: not tested.</td><td>Auto mode selects 2 to 3 GB. Ideal: 4 CPUs and 3 GB.</td><td><code>adb root</code> and a writable <code>/system</code> (tested)</td><td>An optional translator from a third party (tested with 1 game)</td><td>Free. Apache-2.0.</td></tr>
+        <tr><td>Google Android Emulator</td><td>16 GB for Android Studio and the emulator <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a>. Android 17 (API 37) devices each need 4 GB <a href="https://developer.android.com/studio/releases/emulator" target="_blank" rel="noopener">[G2]</a>.</td><td>32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td><td>Not available on Play Store images, because Google signs them with a release key <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Other images: use <code>-writable-system</code>, then <code>adb remount</code> <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a>.</td><td>Yes. The emulator translates ARM code on Android 11 and later Google APIs and Play images. Google permits this only for development and debug <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a>.</td><td>Free to download <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
+        <tr><td>BlueStacks 5</td><td>4 GB <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>8 GB or more, and an SSD <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>No official page found</td><td>No official page found</td><td>Free to download. A paid version exists <a href="https://www.bluestacks.com/download.html" target="_blank" rel="noopener">[B3]</a>.</td></tr>
+        <tr><td>Genymotion Desktop</td><td>16 GB or more <a href="https://docs.genymotion.com/desktop/Get_started/Requirements/" target="_blank" rel="noopener">[M1]</a></td><td>Each device: 4 GB (Android 10 to 13). 4 to 8 GB (Android 14 and later) <a href="https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable" target="_blank" rel="noopener">[M5]</a>.</td><td>The documents show a root switch for Android 10 and later images <a href="https://docs.genymotion.com/features/root/" target="_blank" rel="noopener">[M2]</a>. In the free edition, the switch was unavailable (grayed out) for the author of this project.</td><td>No, on Windows desktop (x86_64 only), according to a Genymotion Q&A page <a href="https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html" target="_blank" rel="noopener">[M4]</a></td><td>Free edition for personal use. Paid individual plan: $239.99 each year for each computer <a href="https://www.genymotion.com/pricing/" target="_blank" rel="noopener">[M3]</a>.</td></tr>
+        <tr><td>LDPlayer 9</td><td>2 GB <a href="https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html" target="_blank" rel="noopener">[L1]</a></td><td>16 GB, Core i5-10500, GTX 1660 Ti <a href="https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html" target="_blank" rel="noopener">[L2]</a></td><td>Settings, Other, Enable ROOT permission <a href="https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html" target="_blank" rel="noopener">[L3]</a></td><td>No official page found</td><td>Not checked</td></tr>
+        <tr><td>NoxPlayer</td><td>4 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>8 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>A root switch in System Settings (documents from 2015 to 2016) <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td><td>Not checked</td><td>The Nox blog calls it free. This is not verified <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a>.</td></tr>
+        <tr><td>MEmu Play</td><td>2 GB. 4 GB on 64-bit systems <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a>. Newer help articles state 4 GB.</td><td>8 GB <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a></td><td>Root mode in Advanced settings (manual from 2016) <a href="https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf" target="_blank" rel="noopener">[U2]</a></td><td>Not checked</td><td>Not checked</td></tr>
+      </tbody></table></div>
+      <h3>Claims that vendors make about their own speed</h3>
+      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Vendor</th><th>Claim (the vendor ran the test; it is not independent)</th></tr></thead><tbody>
+        <tr><td>BlueStacks</td><td>In its own test, BlueStacks used the least RAM. LDPlayer used 26% more, Nox 53% more and MEmu 31% more (1 instance) <a href="https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html" target="_blank" rel="noopener">[B2]</a>.</td></tr>
+        <tr><td>LDPlayer</td><td>In its own test, LDPlayer 14 and BlueStacks 5 (Android 13) ran 10 Clash of Clans instances. CPU use: 42.39% (LDPlayer) and 61.08% (BlueStacks). LDPlayer used 13% less committed memory <a href="https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html" target="_blank" rel="noopener">[L4]</a>.</td></tr>
+      </tbody></table></div>
+      <p class="muted">Each vendor says that its own test shows a win for the vendor. These results cannot all be correct. We found no independent test with stated hardware. We did not check if each emulator publishes its source code. We checked all figures on 2026-12-13.</p>
+      </div></details>
+      <details class="more" id="benchmarks"><summary><span>Benchmarks</span><small>Settings open time, 5 setups</small></summary><div class="more-body">
+<div class="sec-head"><p>The test used the same Android 13 image, the same number of phone CPUs and the same number of PC cores for each emulator. Each result is the median of 3 runs. Both emulators used software rendering. In 2 of the 5 tests, the Google emulator booted faster.</p></div>
       <figure class="bars" aria-label="Time to open Settings: Sarvadrishti and the Google emulator">
         <figcaption>Time to open Settings (a shorter time is better)</figcaption>
         <div class="bars-key"><span class="k-s"></span>Sarvadrishti <span class="k-a"></span>Google emulator</div>
@@ -953,13 +1127,9 @@
           <a href="https://github.com/chandranshgupta/sarvadrishti-emulator/blob/main/docs/benchmark-report.md" target="_blank" rel="noopener">Read the full benchmark report (72 rows)</a>
         </div>
       </div>
-    </section>
-
-    <section id="resources" class="block">
-      <div class="sec-head">
-        <h2>What Sarvadrishti uses on your PC</h2>
-        <p>These results come from one laptop (i5-11400H, 12 threads, 16 GB of RAM). Windows counters gave the values. Auto mode selects the CPUs, the memory and the graphics for the phone each time the phone starts. The memory diet gives unused memory back to Windows.</p>
-      </div>
+      </div></details>
+      <details class="more" id="resources"><summary><span>What it uses on your PC</span><small>CPU, GPU, memory, Auto mode, WSL2 and Docker</small></summary><div class="more-body">
+<div class="sec-head"><p>These results come from one laptop (i5-11400H, 12 threads, 16 GB of RAM). Windows counters gave the values. Auto mode selects the CPUs, the memory and the graphics for the phone each time the phone starts. The memory diet gives unused memory back to Windows.</p></div>
       <h3>Use while the phone runs (2 GB phone, 2 CPUs, the graphics card of the PC)</h3>
       <div class="table-wrap"><table class="bench"><thead><tr><th>Phone state</th><th>CPU use</th><th>GPU use</th><th>Memory in RAM</th></tr></thead><tbody>
         <tr><td>The phone is idle at the home screen</td><td>0.22 cores (1.8%)</td><td>0% busy. 156 MB of graphics memory.</td><td>130 MB</td></tr>
@@ -996,108 +1166,9 @@
       </tbody></table></div>
       <p class="muted">The test used 1 laptop and 1 run for each case. WSL2 was 1 distro (kali-linux). Docker ran through the Kiri tool. The phone had 1 CPU and 2 GB, and we gave it the same actions in each case. The phone and WSL2 ran at the same time and neither stopped. The phone also ran with Docker idle. In the case with a busy Docker container, the phone was already slow before the container started (the launcher took 111.4 s). 1 run cannot show the cause of the slow Settings open time, so this result is not conclusive. The phone alone also showed errors in the control runs.</p>
       <p class="muted">Auto mode does not select less than 2 GB. Auto mode does not select more than 4 CPUs or 3 GB. You can set your own limits or select exact values. Auto mode makes its selection 1 time, at the start. Windows keeps the full size of the phone in reserve. The memory diet can write data to the Windows page file. We did not test PCs below the minimum.</p>
-    </section>
-
-    <section id="compare" class="block">
-      <div class="sec-head">
-        <h2>Comparison with other emulators</h2>
-        <p>We measured the Google emulator on the same laptop. For the other emulators, the figures come from the vendors. Each figure has a source. "No official page found" means that we looked and did not find an official page.</p>
-      </div>
-      <h3>Sarvadrishti next to each emulator</h3>
-      <div class="table-wrap swap-wrap">
-        <table class="bench cmp swap">
-          <thead><tr><th>Measure</th><th>Sarvadrishti</th><th class="swap-head"><span class="swap-name">Google Android Emulator</span><span class="swap-tag" data-kind="measured">Measured here</span></th></tr></thead>
-          <tbody>
-            <tr class="grp"><th colspan="3">Measured on this laptop</th></tr>
-            <tr><td class="swap-l">Time to the home screen</td><td class="swap-o">47.9 s. Launcher: 53.7 s.</td><td class="swap-cell">40 s (log: 42.7 s)</td></tr>
-            <tr><td class="swap-l">CPU use, idle</td><td class="swap-o">0.22 cores (1.8%)</td><td class="swap-cell">2.04 cores (17.0%)</td></tr>
-            <tr><td class="swap-l">CPU use, scrolling</td><td class="swap-o">1.04 cores (8.6%)</td><td class="swap-cell">2.00 cores (16.6%)</td></tr>
-            <tr><td class="swap-l">GPU use, idle</td><td class="swap-o">0%</td><td class="swap-cell">5.8%</td></tr>
-            <tr><td class="swap-l">GPU use, scrolling</td><td class="swap-o">12.4% (peak 23.2%)</td><td class="swap-cell">5.3% (peak 8.7%)</td></tr>
-            <tr><td class="swap-l">Graphics memory, idle</td><td class="swap-o">156 MB + 121 MB shared</td><td class="swap-cell">479 MB + 142 MB shared</td></tr>
-            <tr><td class="swap-l">Memory in RAM, idle</td><td class="swap-o">130 MB (2.7 GB without diet)</td><td class="swap-cell">2,886 MB</td></tr>
-            <tr><td class="swap-l">Memory in RAM, scrolling</td><td class="swap-o">214 MB</td><td class="swap-cell">2,942 MB</td></tr>
-            <tr><td class="swap-l">Memory Windows keeps</td><td class="swap-o">About 3.2 GB</td><td class="swap-cell">4.2 to 4.4 GB</td></tr>
-            <tr class="grp"><th colspan="3">Published by the vendor</th></tr>
-            <tr><td class="swap-l">Minimum RAM</td><td class="swap-o">2 GB phone (tested)</td><td class="swap-cell">16 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td></tr>
-            <tr><td class="swap-l">Recommended</td><td class="swap-o">2 to 3 GB (Auto)</td><td class="swap-cell">32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td></tr>
-            <tr><td class="swap-l">Root access</td><td class="swap-o">adb root, writable /system</td><td class="swap-cell">Not on Play Store images <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Others: writable system <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a></td></tr>
-            <tr><td class="swap-l">ARM apps on Windows</td><td class="swap-o">Optional translator</td><td class="swap-cell">Yes, for development only <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a></td></tr>
-            <tr><td class="swap-l">Price</td><td class="swap-o">Free, Apache-2.0</td><td class="swap-cell">Free <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
-            <tr><td class="swap-l">Speed claim by the vendor</td><td class="swap-o">See the measured rows</td><td class="swap-cell">Not checked</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="swap-dots" role="group" aria-label="Choose the emulator to compare"><button type="button" class="swap-dot" data-i="0" aria-label="Show Google Android Emulator" aria-pressed="true">Google</button><button type="button" class="swap-dot" data-i="1" aria-label="Show BlueStacks 5" aria-pressed="false">BlueStacks</button><button type="button" class="swap-dot" data-i="2" aria-label="Show Genymotion Desktop" aria-pressed="false">Genymotion</button><button type="button" class="swap-dot" data-i="3" aria-label="Show LDPlayer 9" aria-pressed="false">LDPlayer</button><button type="button" class="swap-dot" data-i="4" aria-label="Show NoxPlayer" aria-pressed="false">NoxPlayer</button><button type="button" class="swap-dot" data-i="5" aria-label="Show MEmu Play" aria-pressed="false">MEmu</button></div>
-      <p class="muted swap-note">The table shows 1 emulator every 3.5 s. Move the cursor over it to stop it, or select a name. We measured only the Google emulator. The full wording and sources are in the tables below.</p>
-      <details class="swap-how"><summary>How we measured</summary>
-        <p class="muted">The test used the same laptop (i5-11400H, 12 threads, 16 GB of RAM) and the same Android 13 Google APIs x86_64 image. The phone had 2 GB of memory and 2 CPUs. It used the graphics card of the PC and a window. Each emulator did a cold start. The Google emulator was version 37.1.11. Each test ran 1 time. Windows counters gave the values. Sarvadrishti ran with the memory diet on. In this test, the Google emulator started faster and used less GPU. "None found" and "Not checked" mean what they say: we found nothing, or we did not look.</p>
-      </details>
-      <script type="application/json" id="cmp-data">{"labels": [["Time to the home screen", "Time to home"], ["CPU use, idle", "CPU idle"], ["CPU use, scrolling", "CPU active"], ["GPU use, idle", "GPU idle"], ["GPU use, scrolling", "GPU active"], ["Graphics memory, idle", "GPU memory"], ["Memory in RAM, idle", "RAM idle"], ["Memory in RAM, scrolling", "RAM active"], ["Memory Windows keeps", "Reserved"], ["Minimum RAM", "Min RAM"], ["Recommended", "Advised RAM"], ["Root access", "Root"], ["ARM apps on Windows", "ARM apps"], ["Price", "Price"], ["Speed claim by the vendor", "Own claim"]], "ours": [["47.9 s. Launcher: 53.7 s.", "47.9 s"], ["0.22 cores (1.8%)", "0.22 cores"], ["1.04 cores (8.6%)", "1.04 cores"], ["0%", "0%"], ["12.4% (peak 23.2%)", "12.4%"], ["156 MB + 121 MB shared", "156 MB"], ["130 MB (2.7 GB without diet)", "130 MB"], ["214 MB", "214 MB"], ["About 3.2 GB", "3.2 GB"], ["2 GB phone (tested)", "2 GB phone"], ["2 to 3 GB (Auto)", "2 to 3 GB"], ["adb root, writable /system", "Yes (tested)"], ["Optional translator", "Optional"], ["Free, Apache-2.0", "Free"], ["See the measured rows", "-"]], "emus": [{"name": "Google Android Emulator", "tag": "Measured here", "kind": "measured", "cells": [["40 s (log: 42.7 s)", "40 s"], ["2.04 cores (17.0%)", "2.04 cores"], ["2.00 cores (16.6%)", "2.00 cores"], ["5.8%", "5.8%"], ["5.3% (peak 8.7%)", "5.3%"], ["479 MB + 142 MB shared", "479 MB"], ["2,886 MB", "2,886 MB"], ["2,942 MB", "2,942 MB"], ["4.2 to 4.4 GB", "4.2 GB"], ["16 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>", "16 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>"], ["32 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>", "32 GB <a href=\"https://developer.android.com/studio/install\" target=\"_blank\" rel=\"noopener\">[G1]<\/a>"], ["Not on Play Store images <a href=\"https://developer.android.com/studio/run/managing-avds\" target=\"_blank\" rel=\"noopener\">[G3]<\/a>. Others: writable system <a href=\"https://developer.android.com/studio/run/emulator-commandline\" target=\"_blank\" rel=\"noopener\">[G4]<\/a>", "Not on Play images <a href=\"https://developer.android.com/studio/run/managing-avds\" target=\"_blank\" rel=\"noopener\">[G3]<\/a>"], ["Yes, for development only <a href=\"https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[G5]<\/a>", "Yes, dev only <a href=\"https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[G5]<\/a>"], ["Free <a href=\"https://developer.android.com/studio\" target=\"_blank\" rel=\"noopener\">[G6]<\/a>", "Free <a href=\"https://developer.android.com/studio\" target=\"_blank\" rel=\"noopener\">[G6]<\/a>"], ["Not checked", "Not checked"]]}, {"name": "BlueStacks 5", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["4 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>", "4 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>"], ["8 GB and an SSD <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>", "8 GB <a href=\"https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5\" target=\"_blank\" rel=\"noopener\">[B1]<\/a>"], ["No official page found", "Not found"], ["No official page found", "Not found"], ["Free; a paid version exists <a href=\"https://www.bluestacks.com/download.html\" target=\"_blank\" rel=\"noopener\">[B3]<\/a>", "Free <a href=\"https://www.bluestacks.com/download.html\" target=\"_blank\" rel=\"noopener\">[B3]<\/a>"], ["Own test: lowest RAM <a href=\"https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html\" target=\"_blank\" rel=\"noopener\">[B2]<\/a>", "Own test <a href=\"https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html\" target=\"_blank\" rel=\"noopener\">[B2]<\/a>"]]}, {"name": "Genymotion Desktop", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["16 GB or more <a href=\"https://docs.genymotion.com/desktop/Get_started/Requirements/\" target=\"_blank\" rel=\"noopener\">[M1]<\/a>", "16 GB+ <a href=\"https://docs.genymotion.com/desktop/Get_started/Requirements/\" target=\"_blank\" rel=\"noopener\">[M1]<\/a>"], ["4 to 8 GB for each device <a href=\"https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable\" target=\"_blank\" rel=\"noopener\">[M5]<\/a>", "4 to 8 GB <a href=\"https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable\" target=\"_blank\" rel=\"noopener\">[M5]<\/a>"], ["Switch for Android 10+ <a href=\"https://docs.genymotion.com/features/root/\" target=\"_blank\" rel=\"noopener\">[M2]<\/a>. Grayed out for the author.", "Grayed out <a href=\"https://docs.genymotion.com/features/root/\" target=\"_blank\" rel=\"noopener\">[M2]<\/a>"], ["Not on Windows desktop <a href=\"https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html\" target=\"_blank\" rel=\"noopener\">[M4]<\/a>", "No <a href=\"https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html\" target=\"_blank\" rel=\"noopener\">[M4]<\/a>"], ["Free for personal use; $239.99 a year <a href=\"https://www.genymotion.com/pricing/\" target=\"_blank\" rel=\"noopener\">[M3]<\/a>", "Free, personal <a href=\"https://www.genymotion.com/pricing/\" target=\"_blank\" rel=\"noopener\">[M3]<\/a>"], ["None found", "None found"]]}, {"name": "LDPlayer 9", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["2 GB <a href=\"https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L1]<\/a>", "2 GB <a href=\"https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L1]<\/a>"], ["16 GB, Core i5-10500 <a href=\"https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L2]<\/a>", "16 GB <a href=\"https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html\" target=\"_blank\" rel=\"noopener\">[L2]<\/a>"], ["Settings, Other, Root <a href=\"https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html\" target=\"_blank\" rel=\"noopener\">[L3]<\/a>", "In settings <a href=\"https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html\" target=\"_blank\" rel=\"noopener\">[L3]<\/a>"], ["No official page found", "Not found"], ["Not checked", "Not checked"], ["Own test: less CPU than BlueStacks <a href=\"https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html\" target=\"_blank\" rel=\"noopener\">[L4]<\/a>", "Own test <a href=\"https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html\" target=\"_blank\" rel=\"noopener\">[L4]<\/a>"]]}, {"name": "NoxPlayer", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["4 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>", "4 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>"], ["8 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>", "8 GB <a href=\"https://support.bignox.com/ja/tutorial/spec\" target=\"_blank\" rel=\"noopener\">[N1]<\/a>"], ["Root switch in settings (old docs) <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>", "In settings <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>"], ["Not checked", "Not checked"], ["Called free, not verified <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>", "Not verified <a href=\"https://www.bignox.com/blog/how-to-root-nox-app-player/\" target=\"_blank\" rel=\"noopener\">[N2]<\/a>"], ["Not checked", "Not checked"]]}, {"name": "MEmu Play", "tag": "Vendor figures only", "kind": "vendor", "cells": [["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["Not measured", "Not measured"], ["2 GB; 4 GB on 64-bit <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>", "2 to 4 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>"], ["8 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>", "8 GB <a href=\"https://www.memuplay.com/blog/system-requirements.html\" target=\"_blank\" rel=\"noopener\">[U1]<\/a>"], ["Root mode in settings (2016 manual) <a href=\"https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf\" target=\"_blank\" rel=\"noopener\">[U2]<\/a>", "In settings <a href=\"https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf\" target=\"_blank\" rel=\"noopener\">[U2]<\/a>"], ["Not checked", "Not checked"], ["Not checked", "Not checked"], ["Not checked", "Not checked"]]}]}</script>
-      <h3>Published figures for each emulator</h3>
-      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Emulator</th><th>Minimum RAM</th><th>Recommended</th><th>Root access</th><th>ARM apps on Windows</th><th>Price</th></tr></thead><tbody>
-        <tr><td>Sarvadrishti</td><td>Phone: 2 GB (tested). PC minimum: not tested.</td><td>Auto mode selects 2 to 3 GB. Ideal: 4 CPUs and 3 GB.</td><td><code>adb root</code> and a writable <code>/system</code> (tested)</td><td>An optional translator from a third party (tested with 1 game)</td><td>Free. Apache-2.0.</td></tr>
-        <tr><td>Google Android Emulator</td><td>16 GB for Android Studio and the emulator <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a>. Android 17 (API 37) devices each need 4 GB <a href="https://developer.android.com/studio/releases/emulator" target="_blank" rel="noopener">[G2]</a>.</td><td>32 GB <a href="https://developer.android.com/studio/install" target="_blank" rel="noopener">[G1]</a></td><td>Not available on Play Store images, because Google signs them with a release key <a href="https://developer.android.com/studio/run/managing-avds" target="_blank" rel="noopener">[G3]</a>. Other images: use <code>-writable-system</code>, then <code>adb remount</code> <a href="https://developer.android.com/studio/run/emulator-commandline" target="_blank" rel="noopener">[G4]</a>.</td><td>Yes. The emulator translates ARM code on Android 11 and later Google APIs and Play images. Google permits this only for development and debug <a href="https://android-developers.googleblog.com/2020/03/run-arm-apps-on-android-emulator.html" target="_blank" rel="noopener">[G5]</a>.</td><td>Free to download <a href="https://developer.android.com/studio" target="_blank" rel="noopener">[G6]</a></td></tr>
-        <tr><td>BlueStacks 5</td><td>4 GB <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>8 GB or more, and an SSD <a href="https://support.bluestacks.com/hc/en-us/articles/360056129211-System-requirements-for-BlueStacks-5" target="_blank" rel="noopener">[B1]</a></td><td>No official page found</td><td>No official page found</td><td>Free to download. A paid version exists <a href="https://www.bluestacks.com/download.html" target="_blank" rel="noopener">[B3]</a>.</td></tr>
-        <tr><td>Genymotion Desktop</td><td>16 GB or more <a href="https://docs.genymotion.com/desktop/Get_started/Requirements/" target="_blank" rel="noopener">[M1]</a></td><td>Each device: 4 GB (Android 10 to 13). 4 to 8 GB (Android 14 and later) <a href="https://support.genymotion.com/hc/en-us/articles/360003064937-Genymotion-Desktop-is-very-slow-and-unstable" target="_blank" rel="noopener">[M5]</a>.</td><td>The documents show a root switch for Android 10 and later images <a href="https://docs.genymotion.com/features/root/" target="_blank" rel="noopener">[M2]</a>. In the free edition, the switch was unavailable (grayed out) for the author of this project.</td><td>No, on Windows desktop (x86_64 only), according to a Genymotion Q&A page <a href="https://rozz.genymotion.com/qna/does-genymotion-desktop-still-support-arm-translation-or-onl.html" target="_blank" rel="noopener">[M4]</a></td><td>Free edition for personal use. Paid individual plan: $239.99 each year for each computer <a href="https://www.genymotion.com/pricing/" target="_blank" rel="noopener">[M3]</a>.</td></tr>
-        <tr><td>LDPlayer 9</td><td>2 GB <a href="https://www.ldplayer.net/support/pc-system-requirements-for-android-emulator.html" target="_blank" rel="noopener">[L1]</a></td><td>16 GB, Core i5-10500, GTX 1660 Ti <a href="https://www.ldplayer.net/support/ldplayer9-faster-higher-smother-android-emulator.html" target="_blank" rel="noopener">[L2]</a></td><td>Settings, Other, Enable ROOT permission <a href="https://www.ldplayer.net/support/ldplayer-adb-command-usage-guide.html" target="_blank" rel="noopener">[L3]</a></td><td>No official page found</td><td>Not checked</td></tr>
-        <tr><td>NoxPlayer</td><td>4 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>8 GB <a href="https://support.bignox.com/ja/tutorial/spec" target="_blank" rel="noopener">[N1]</a></td><td>A root switch in System Settings (documents from 2015 to 2016) <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a></td><td>Not checked</td><td>The Nox blog calls it free. This is not verified <a href="https://www.bignox.com/blog/how-to-root-nox-app-player/" target="_blank" rel="noopener">[N2]</a>.</td></tr>
-        <tr><td>MEmu Play</td><td>2 GB. 4 GB on 64-bit systems <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a>. Newer help articles state 4 GB.</td><td>8 GB <a href="https://www.memuplay.com/blog/system-requirements.html" target="_blank" rel="noopener">[U1]</a></td><td>Root mode in Advanced settings (manual from 2016) <a href="https://www.memuplay.com/blog/wp-content/uploads/2016/02/MEmu_Manual_January_2016.pdf" target="_blank" rel="noopener">[U2]</a></td><td>Not checked</td><td>Not checked</td></tr>
-      </tbody></table></div>
-      <h3>Claims that vendors make about their own speed</h3>
-      <div class="table-wrap"><table class="bench cmp"><thead><tr><th>Vendor</th><th>Claim (the vendor ran the test; it is not independent)</th></tr></thead><tbody>
-        <tr><td>BlueStacks</td><td>In its own test, BlueStacks used the least RAM. LDPlayer used 26% more, Nox 53% more and MEmu 31% more (1 instance) <a href="https://www.bluestacks.com/bluestacks-vs-ldplayer-vs-memu-vs-nox.html" target="_blank" rel="noopener">[B2]</a>.</td></tr>
-        <tr><td>LDPlayer</td><td>In its own test, LDPlayer 14 and BlueStacks 5 (Android 13) ran 10 Clash of Clans instances. CPU use: 42.39% (LDPlayer) and 61.08% (BlueStacks). LDPlayer used 13% less committed memory <a href="https://www.ldplayer.net/blog/ldplayer-vs-bluestacks.html" target="_blank" rel="noopener">[L4]</a>.</td></tr>
-      </tbody></table></div>
-      <p class="muted">Each vendor says that its own test shows a win for the vendor. These results cannot all be correct. We found no independent test with stated hardware. We did not check if each emulator publishes its source code. We checked all figures on 2026-12-13.</p>
-    </section>
-
-    <section id="architecture" class="block">
-      <div class="sec-head">
-        <h2>7 Rust crates, zero third-party VM bloat</h2>
-        <p>Every hypervisor binding, virtio device, boot loader, image parser, and trace channel is open source and built in-house.</p>
-      </div>
-      <div class="arch-grid">
-        <article class="crate">
-          <code>sarvadrishti-hv</code>
-          <p>Direct Windows Hypervisor Platform (WHPX) binding loaded at runtime.</p>
-        </article>
-        <article class="crate">
-          <code>sarvadrishti-loader</code>
-          <p>Linux bzImage boot protocol, bootconfig, and ACPI table builder.</p>
-        </article>
-        <article class="crate">
-          <code>sarvadrishti-dev</code>
-          <p>Timers, PIC/IO-APIC/HPET interrupt controllers, and goldfish devices.</p>
-        </article>
-        <article class="crate">
-          <code>sarvadrishti-virtio</code>
-          <p>Virtio block, network + NAT + pcap, GPU (gfxstream), input, and vsock.</p>
-        </article>
-        <article class="crate">
-          <code>sarvadrishti-img</code>
-          <p>GPT, liblp super, LZ4 ramdisk, cpio, qcow2, and AVD config parsers.</p>
-        </article>
-        <article class="crate">
-          <code>sarvadrishti-trace</code>
-          <p>Per-run recorder, JSONL event stream, live socket channel, and settings.</p>
-        </article>
-        <article class="crate">
-          <code>sarvadrishti-cli</code>
-          <p>Boot orchestrator, app launcher, App Focus firewall, and setup manager.</p>
-        </article>
-        <article class="crate">
-          <code>control-center</code>
-          <p>Tauri v2 desktop app with Apps, Live Monitor, and pinned setup.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="quickstart" class="block">
-      <div class="sec-head">
-        <h2>Quick start on Windows</h2>
-        <p>Requires Windows 10 or 11 (64-bit) with virtualization enabled in BIOS and Windows Hypervisor Platform enabled.</p>
-      </div>
+      </div></details>
+      <details class="more" id="quickstart"><summary><span>Install and build from source</span></summary><div class="more-body">
+<div class="sec-head"><p>Requires Windows 10 or 11 (64-bit) with virtualization enabled in BIOS and Windows Hypervisor Platform enabled.</p></div>
       <div class="qs-box">
         <div class="qs-head">
           <div class="qs-tabs" role="tablist">
@@ -1135,13 +1206,46 @@ Sarvadrishti.bat</code></pre>
           </div>
         </div>
       </div>
-    </section>
-
-    <section id="roadmap" class="block">
-      <div class="sec-head">
-        <h2>Roadmap</h2>
-        <p>An early preview. This is what works today and what is still being built, with no promises beyond that.</p>
+      </div></details>
+      <details class="more" id="architecture"><summary><span>How it works</span><small>7 Rust crates</small></summary><div class="more-body">
+<div class="sec-head"><p>Every hypervisor binding, virtio device, boot loader, image parser, and trace channel is open source and built in-house.</p></div>
+      <div class="arch-grid">
+        <article class="crate">
+          <code>sarvadrishti-hv</code>
+          <p>Direct Windows Hypervisor Platform (WHPX) binding loaded at runtime.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-loader</code>
+          <p>Linux bzImage boot protocol, bootconfig, and ACPI table builder.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-dev</code>
+          <p>Timers, PIC/IO-APIC/HPET interrupt controllers, and goldfish devices.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-virtio</code>
+          <p>Virtio block, network + NAT + pcap, GPU (gfxstream), input, and vsock.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-img</code>
+          <p>GPT, liblp super, LZ4 ramdisk, cpio, qcow2, and AVD config parsers.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-trace</code>
+          <p>Per-run recorder, JSONL event stream, live socket channel, and settings.</p>
+        </article>
+        <article class="crate">
+          <code>sarvadrishti-cli</code>
+          <p>Boot orchestrator, app launcher, App Focus firewall, and setup manager.</p>
+        </article>
+        <article class="crate">
+          <code>control-center</code>
+          <p>Tauri v2 desktop app with Apps, Live Monitor, and pinned setup.</p>
+        </article>
       </div>
+      </div></details>
+      <details class="more" id="roadmap"><summary><span>Roadmap and limits</span></summary><div class="more-body">
+<div class="sec-head"><p>An early preview. This is what works today and what is still being built, with no promises beyond that.</p></div>
       <div class="road">
         <article class="road-card"><span class="tag dev">In development</span><h3>Swappable Android ROMs</h3><p>Pick the Android version or ROM the phone runs. Today it runs Android 13 only, and the image is fixed in the code.</p></article>
         <article class="road-card"><span class="tag next">Next</span><h3>Chrome fix</h3><p>A fix that makes Chrome work inside the phone is finished on a branch and waiting to be merged.</p></article>
@@ -1149,10 +1253,9 @@ Sarvadrishti.bat</code></pre>
         <article class="road-card"><span class="tag next">Next</span><h3>Release hygiene</h3><p>Strip build-machine paths from the released programs, add CI builds, and sign the executables.</p></article>
         <article class="road-card"><span class="tag later">Later</span><h3>More recording</h3><p>Capture logcat in each run next to the packets and memory, and add a replayable timeline.</p></article>
       </div>
-    </section>
-
-    <section id="forensics" class="block split-2">
-      <div class="panel">
+      </div></details>
+      <details class="more" id="forensics"><summary><span>Who it is for</span><small>Analysts and everyday users</small></summary><div class="more-body">
+<div class="panel">
         <div class="panel-head"><img src="icons/layout-grid.svg" alt=""><h3>For everyday Android users</h3></div>
         <ul>
           <li><strong>Windows integration:</strong> open Android apps from desktop shortcuts, each in its own resizable window.</li>
@@ -1168,21 +1271,8 @@ Sarvadrishti.bat</code></pre>
           <li><strong>Anti-evasion control:</strong> <code>adb root</code>, persistent <code>/system/build.prop</code> edits, and full Rust VM source.</li>
         </ul>
       </div>
+      </div></details>
     </section>
-
-    <footer>
-      <span><strong>Sarvadrishti</strong> (Apache-2.0) — Crediting Chandransh Gupta</span>
-      <div class="foot-links">
-        <a href="https://github.com/chandranshgupta/sarvadrishti-emulator" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
-          GitHub
-        </a>
-        <a href="https://www.linkedin.com/in/chandransh-gupta/" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>
-          LinkedIn
-        </a>
-      </div>
-    </footer>
   </main>
 
 <script>
@@ -1290,6 +1380,20 @@ Sarvadrishti.bat</code></pre>
   dots.forEach((d, k) => d.addEventListener('click', () => { holdUntil = Date.now() + 9000; show(k); }));
   [wrap, ...dots].forEach((el) => { el.addEventListener('pointerenter', () => { hover = true; }); el.addEventListener('pointerleave', () => { hover = false; }); el.addEventListener('focusin', () => { hover = true; }); el.addEventListener('focusout', () => { hover = false; }); });
   if (!reduce) setInterval(() => { if (hover || document.hidden || Date.now() < holdUntil) return; show((i + 1) % P.length); }, 3500);
+})();
+</script>
+<script>
+(() => {
+  // Duel chart: bars ek baar ubharte hain jab screen par aate hain.
+  const d = document.getElementById('duel');
+  if (d) { if (!('IntersectionObserver' in window)) d.classList.add('in'); else new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { d.classList.add('in'); o.disconnect(); } }, { threshold: .25 }).observe(d); }
+  // Hash ya link band panel ke andar ho to use kholo.
+  const openFor = (id) => { const el = id && document.getElementById(id); if (!el) return; const p = el.closest('details'); if (p) { p.open = true; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } };
+  addEventListener('hashchange', () => openFor(location.hash.slice(1)));
+  if (location.hash) openFor(location.hash.slice(1));
+  document.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const t = document.getElementById(a.dataset.open); if (t) { t.open = true; setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }));
+  // Swap table ki unchai tabhi naapo jab panel khula ho.
+  document.querySelectorAll('details.more').forEach((x) => x.addEventListener('toggle', () => { if (x.open) dispatchEvent(new Event('resize')); }));
 })();
 </script>
 </body>
