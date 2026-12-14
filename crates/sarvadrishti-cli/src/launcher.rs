@@ -90,8 +90,9 @@ pub fn boot_args(s: &Settings, host: &sarvadrishti_trace::settings::HostSpec, im
     } else {
         a.extend(["--disk".into(), p(image.join("system.img"))]);
     }
+    let data = data_disks(s, disks);
     for d in ["encryptionkey.raw", "userdata.raw", "cache.raw"] {
-        a.extend([disk_flag.into(), p(disks.join(d))]);
+        a.extend([disk_flag.into(), p(data.join(d))]);
     }
     // Network: everyday = NAT (private ranges block); analysis = offline sinkhole ya controlled.
     a.extend(["--net".into(), net_mode(s).into()]);
@@ -143,6 +144,12 @@ pub fn net_mode(s: &Settings) -> &'static str {
     }
 }
 
+/// Data/keys/cache disks ka folder. Analysis phone ko apna khaali set milta hai, taaki sample everyday
+/// apps, logins ya files na padh sake. `system.raw` dono me wahi hai (usme user data nahi hota).
+fn data_disks(s: &Settings, disks: &Path) -> PathBuf {
+    if s.is_analysis() { disks.join("analysis") } else { disks.to_path_buf() }
+}
+
 /// Phone background me chalu karo (agar chal nahi raha).
 fn spawn_phone(s: &Settings, window: bool) -> Result<(), String> {
     if phone_running() {
@@ -153,8 +160,12 @@ fn spawn_phone(s: &Settings, window: bool) -> Result<(), String> {
     let gfx = find_in_sdk(GFX).and_then(|p| p.parent().map(Path::to_path_buf)).ok_or_else(|| missing("graphics libraries"))?;
     let adb_path = adb_exe()?;
     let disks = s.disks();
+    let data = data_disks(s, &disks);
+    if s.is_analysis() {
+        crate::setup::ensure_analysis_disks(&data, &image)?;
+    }
     for d in ["encryptionkey.raw", "userdata.raw", "cache.raw"] {
-        if !disks.join(d).is_file() {
+        if !data.join(d).is_file() {
             return Err(format!("phone disk {d} not found in {} (set the phone folder in Control Center > Settings)", disks.display()));
         }
     }
@@ -188,6 +199,10 @@ fn ensure_phone(s: &Settings) -> Result<Adb, String> {
 pub(crate) fn ensure_phone_with(s: &Settings, window: bool) -> Result<Adb, String> {
     let adb = adb()?;
     let fresh = !phone_running();
+    // Port busy hai par kisi aur user ka process sun raha hai: usse phone mat maano.
+    if !fresh && !crate::peer::listener_is_same_user(port()) {
+        return Err(format!("port {} is held by a process that is not yours; stop it and try again", port()));
+    }
     spawn_phone(s, window)?;
     let start = Instant::now();
     while !booted(&adb) {
@@ -268,8 +283,7 @@ fn cache_identities(s: &Settings, apps: &[App]) {
 
 /// App kholo: apni alag window (settings + scrcpy ho to), warna phone window me.
 fn open_package(s: &Settings, pkg: &str) -> Result<(), String> {
-    let scrcpy = if s.app_windows { crate::appwindow::find_scrcpy() } else { None };
-    let Some(scrcpy) = scrcpy else {
+    let Some(scrcpy) = app_window_tool(s) else {
         return launch_package(&ensure_phone(s)?, pkg);
     };
     // Desktop se: phone bina apni window ke chalu; sirf app ki window dikhe.
@@ -277,7 +291,20 @@ fn open_package(s: &Settings, pkg: &str) -> Result<(), String> {
     show_app_window(&adb, s, &scrcpy, pkg)
 }
 
+/// Alag app window ka scrcpy. Analysis mode me nahi: scrcpy job ke bahar chalta aur clipboard jodta.
+fn app_window_tool(s: &Settings) -> Option<PathBuf> {
+    if s.app_windows && !s.is_analysis() {
+        crate::appwindow::find_scrcpy()
+    } else {
+        None
+    }
+}
+
 fn show_app_window(adb: &Adb, s: &Settings, scrcpy: &Path, pkg: &str) -> Result<(), String> {
+    // Package guest se aata hai aur file path / argv me jata hai.
+    if !valid_package(pkg) {
+        return Err(format!("not a valid package name: {pkg}"));
+    }
     let (label, icon_dir) = app_identity(adb, s, pkg);
     let exe = adb_exe()?;
     crate::appwindow::open(&crate::appwindow::AppWindow {
@@ -676,9 +703,11 @@ pub fn run(cmd: &str, args: &[String]) -> Option<Result<(), String>> {
             if !path.is_file() || !p.to_ascii_lowercase().ends_with(".apk") {
                 return Err(format!("not an APK file: {p}"));
             }
-            let scrcpy = if s.app_windows { crate::appwindow::find_scrcpy() } else { None };
+            let scrcpy = app_window_tool(&s);
             let a = ensure_phone_with(&s, scrcpy.is_none())?;
-            let out = a.run_secs(&["install", "-r", &p], 600)?;
+            // Absolute path kabhi '-' se shuru nahi hota, isliye adb use option nahi samjhega.
+            let apk = std::path::absolute(&path).map_err(|e| format!("{p}: {e}"))?;
+            let out = a.run_secs(&["install", "-r", &apk.display().to_string()], 600)?;
             if !out.contains("Success") {
                 return Err(format!("install failed: {}", out.trim()));
             }
@@ -730,6 +759,16 @@ pub fn run(cmd: &str, args: &[String]) -> Option<Result<(), String>> {
 
 #[cfg(test)]
 mod tests {
+    /// Analysis phone ko everyday data/keys/cache disk kabhi nahi milni chahiye.
+    #[test]
+    fn analysis_mode_never_attaches_everyday_data_disks() {
+        let dir = std::path::Path::new("D:/p");
+        let mut s = Settings::default();
+        assert_eq!(data_disks(&s, dir), dir);
+        s.mode = "analysis".into();
+        assert_eq!(data_disks(&s, dir), dir.join("analysis"));
+    }
+
     use super::*;
 
     #[test]
@@ -809,6 +848,8 @@ mod tests {
         let a = boot_args(&s, &test_host(), Path::new("img"), &dir, 5556, false).join(" ");
         assert!(a.contains("--gpu-gl swiftshader") && !a.contains("--gpu-gl host"), "{a}");
         assert!(!a.contains("--disk-rw"), "analysis me koi disk write-through nahi: {a}");
+        let clean = dir.join("analysis").join("userdata.raw");
+        assert!(a.contains(&clean.display().to_string()), "analysis ko apni khaali data disk: {a}");
         assert!(a.contains("--net sinkhole") && a.contains("--analysis"), "{a}");
         // Settings me 2 GB / 1 CPU hone par bhi analysis kam se kam 3 GB / 2 CPU leta hai (ANR se bachne ko).
         assert!(a.contains("--memory-mb 3072"), "{a}");

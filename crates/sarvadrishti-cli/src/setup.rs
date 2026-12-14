@@ -81,7 +81,8 @@ pub fn project_dir() -> PathBuf {
     exe.ancestors()
         .skip(1)
         .take(4)
-        .find(|d| d.join("scripts").is_dir())
+        // Drive root (D:\) par aksar koi bhi user likh sakta hai: wahan se helpers mat uthao.
+        .find(|d| d.parent().is_some() && d.join("scripts").is_dir())
         .or_else(|| exe.parent())
         .map(Path::to_path_buf)
         .unwrap_or_default()
@@ -214,6 +215,26 @@ fn make_ext4(path: &Path, bytes: u64, label: &str, extra: &[&str]) -> Result<(),
     run(&mke2fs, &args, 600).map(|_| ())
 }
 
+/// Khaali keys, cache aur data disk `dir` me.
+fn make_data_disks(dir: &Path, image_dir: &Path) -> Result<(), String> {
+    std::fs::copy(image_dir.join("encryptionkey.img"), dir.join("encryptionkey.raw")).map_err(|e| format!("keys: {e}"))?;
+    make_ext4(&dir.join("cache.raw"), 69_206_016, "cache", &[])?;
+    // Android khud format nahi karta (init_user0_failed); features Google emulator jaise.
+    make_ext4(&dir.join("userdata.raw"), 16 << 30, "data", &["-O", "encrypt,project,quota,verity"])
+}
+
+/// Analysis phone ke saaf disks, pehli baar par banate hain. Temp folder + rename: adhoora set kabhi use na ho.
+pub(crate) fn ensure_analysis_disks(dir: &Path, image_dir: &Path) -> Result<(), String> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    let tmp = dir.with_extension("tmp");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    make_data_disks(&tmp, image_dir)?;
+    std::fs::rename(&tmp, dir).map_err(|e| format!("{}: {e}", dir.display()))
+}
+
 /// Naye phone ke disks. Maujooda phone ko kabhi overwrite nahi karta.
 fn create_phone(s: &Settings) -> Result<(), String> {
     let image = find_in_sdk(IMAGE).ok_or("install the Android image first")?;
@@ -225,11 +246,8 @@ fn create_phone(s: &Settings) -> Result<(), String> {
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     println!("copying the system disk (8.6 GB)");
     std::fs::copy(&image, d.join("system.raw")).map_err(|e| format!("system disk: {e}"))?;
-    std::fs::copy(image_dir.join("encryptionkey.img"), d.join("encryptionkey.raw")).map_err(|e| format!("keys: {e}"))?;
     println!("formatting data and cache disks");
-    make_ext4(&d.join("cache.raw"), 69_206_016, "cache", &[])?;
-    // Android khud format nahi karta (init_user0_failed); features Google emulator jaise.
-    make_ext4(&d.join("userdata.raw"), 16 << 30, "data", &["-O", "encrypt,project,quota,verity"])?;
+    make_data_disks(&d, image_dir)?;
     println!("first boot (about 2 minutes) to make the system disk writable");
     // `adb remount` pehli baar overlay on karta hai aur ek restart maangta hai.
     for pass in 0..2 {

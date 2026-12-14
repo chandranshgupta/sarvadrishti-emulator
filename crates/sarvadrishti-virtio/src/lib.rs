@@ -435,10 +435,8 @@ impl<D: Read + Write + Seek> Blk<D> {
         if self.queue.num == 0 || self.queue.desc_addr == 0 || self.queue.avail_addr == 0 {
             return Err(VirtioError::QueueNotReady);
         }
-        let avail = self.queue.avail_addr as usize;
-        if avail + 4 > mem.len() {
-            return Err(VirtioError::QueueNotReady);
-        }
+        // Guest address hai: checked math, wrap hua to error (panic=abort se VMM mar jata).
+        let avail = fits(self.queue.avail_addr, 4, mem.len()).ok_or(VirtioError::QueueNotReady)?;
         let avail_idx = u16_at(mem, avail + 2);
         let mut done = 0;
         while self.queue.last_avail != avail_idx {
@@ -457,11 +455,15 @@ impl<D: Read + Write + Seek> Blk<D> {
     }
 
     fn desc(&self, mem: &[u8], index: u16) -> Result<Descriptor, VirtioError> {
-        let off = self.queue.desc_addr + index as u64 * Descriptor::SIZE as u64;
-        let start = off as usize;
-        if index >= self.queue.num || start + Descriptor::SIZE > mem.len() {
+        if index >= self.queue.num {
             return Err(VirtioError::BadChain);
         }
+        let start = self
+            .queue
+            .desc_addr
+            .checked_add(index as u64 * Descriptor::SIZE as u64)
+            .and_then(|off| fits(off, Descriptor::SIZE, mem.len()))
+            .ok_or(VirtioError::BadChain)?;
         Ok(Descriptor::parse(&mem[start..start + Descriptor::SIZE]))
     }
 
@@ -515,7 +517,7 @@ impl<D: Read + Write + Seek> Blk<D> {
                     }
                     self.disk.seek(SeekFrom::Start(off))?;
                     self.disk.read_exact(buf)?;
-                    data_len += d.len;
+                    data_len = data_len.checked_add(d.len).ok_or(VirtioError::BadChain)?;
                     self.bytes_read += d.len as u64;
                 }
             }
@@ -536,7 +538,7 @@ impl<D: Read + Write + Seek> Blk<D> {
                     }
                     self.disk.seek(SeekFrom::Start(off))?;
                     self.disk.write_all(buf)?;
-                    data_len += d.len;
+                    data_len = data_len.checked_add(d.len).ok_or(VirtioError::BadChain)?;
                     self.bytes_written += d.len as u64;
                 }
                 // Durability guest ke FLUSH (VIRTIO_BLK_F_FLUSH) par; har write par sync nahi.
@@ -576,6 +578,19 @@ impl<D: Read + Write + Seek> Blk<D> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Blk ka apna notify/desc path bhi hostile address par error de, panic nahi.
+    #[test]
+    fn blk_rejects_wrapping_queue_addresses() {
+        for (desc_addr, avail_addr) in [(DESC, u64::MAX - 1), (u64::MAX - 8, AVAIL)] {
+            let mut mem = vec![0u8; 0x8000];
+            setup_chain(&mut mem, BLK_T_IN, 0, 512);
+            let mut b = device(vec![0u8; 4 * 512]);
+            b.queue.desc_addr = desc_addr;
+            b.queue.avail_addr = avail_addr;
+            assert!(b.notify(&mut mem).is_err());
+        }
+    }
 
     /// Hostile ring addresses near u64::MAX: errors, never wrap or panic.
     #[test]

@@ -350,6 +350,12 @@ impl LiveServer {
     /// `rec.dir()/live.sock` par listen karo. Commands `cmds` par aate hain.
     pub fn start(rec: &Recorder, cmds: Sender<Command>) -> io::Result<LiveServer> {
         let path = rec.path("live.sock");
+        // Socket par peer auth nahi hai: run folder sirf owner aur SYSTEM ke liye.
+        if let Some(dir) = path.parent() {
+            if let Err(e) = restrict_to_owner(dir) {
+                rec.event("channel", "acl_failed", &[("error", V::from(e))]);
+            }
+        }
         let _ = std::fs::remove_file(&path);
         let listener = Arc::new(sys::Sock::listen(&path)?);
         let stop = Arc::new(AtomicBool::new(false));
@@ -382,6 +388,27 @@ impl LiveServer {
         }
         let _ = std::fs::remove_file(&self.path);
     }
+}
+
+/// Inherited permissions hatao; full access sirf OWNER RIGHTS (S-1-3-4) aur SYSTEM (S-1-5-18).
+#[cfg(windows)]
+fn restrict_to_owner(dir: &std::path::Path) -> Result<(), String> {
+    let root = std::env::var_os("SystemRoot").ok_or("SystemRoot is not set")?;
+    let out = std::process::Command::new(std::path::Path::new(&root).join("System32").join("icacls.exe"))
+        .arg(dir)
+        .args(["/inheritance:r", "/grant:r", "*S-1-3-4:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!("icacls exit {:?}", out.status.code()))
+    }
+}
+
+#[cfg(not(windows))]
+fn restrict_to_owner(_dir: &std::path::Path) -> Result<(), String> {
+    Ok(())
 }
 
 fn accept_loop(

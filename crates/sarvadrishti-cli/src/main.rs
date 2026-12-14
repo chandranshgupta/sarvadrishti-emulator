@@ -36,6 +36,7 @@ mod setup;
 mod decoy;
 mod exfil;
 mod memdiet;
+mod peer;
 #[cfg(windows)]
 mod gdip;
 mod readywatch;
@@ -1037,6 +1038,8 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
     if let Some(b) = &gfx_backend {
         gpu_dev = gpu_dev.with_backend(Box::new(gfxstream::SharedBackend(b.clone())), GPU_SHM_SIZE);
     }
+    // Blob offset -> woh GPA jahan actually map hua.
+    let mut gpu_shm_mapped = std::collections::HashMap::<u64, u64>::new();
     let mut gpu_mmio = sarvadrishti_virtio::virtio_gpu::VirtioGpuMmio::from_gpu(gpu_dev);
     let gpu_shm_size = gpu_mmio.gpu.shm_size();
     let mut gpu_fn =
@@ -1967,8 +1970,15 @@ fn cmd_boot(args: &[String]) -> Result<(), String> {
                     let off = gpa - gpu_base;
                     if let Some(v) = write_val {
                         if let Some(q) = gpu_pci.write(off, op_size, v) {
-                            gpu_notify(&mut gpu_mmio, &mut gpu_pci, q, mem.as_mut_slice());
-                            apply_gpu_shm_ops(&part, &pci_bus, &mut gpu_mmio, VIRTIO_GPU_SHM_GPA)?;
+                            // Blob release wale command par queue rukti hai: ops lagao, phir aage badho.
+                            loop {
+                                gpu_notify(&mut gpu_mmio, &mut gpu_pci, q, mem.as_mut_slice());
+                                let more = gpu_mmio.gpu.release_pending();
+                                apply_gpu_shm_ops(&part, &pci_bus, &mut gpu_mmio, VIRTIO_GPU_SHM_GPA, &mut gpu_shm_mapped)?;
+                                if !more {
+                                    break;
+                                }
+                            }
                         }
                     } else {
                         load_val = gpu_pci.read(off, op_size);
@@ -2381,6 +2391,12 @@ fn pump_adb(
             let _ = stream.shutdown(std::net::Shutdown::Both);
             continue;
         }
+        // adbd guest me bina auth ke hai: sirf isi Windows user ke processes andar aayein.
+        if !peer::client_is_same_user(&stream) {
+            eprintln!("adb bridge: refused a connection from another user (or an unidentified process)");
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+            continue;
+        }
         let _ = stream.set_nonblocking(true);
         let _ = stream.set_nodelay(true);
         *next_port = next_port.wrapping_add(1).max(1024);
@@ -2591,6 +2607,7 @@ fn apply_gpu_shm_ops(
     pci_bus: &sarvadrishti_virtio::pci::PciBus,
     gpu: &mut sarvadrishti_virtio::virtio_gpu::VirtioGpuMmio,
     default_base: u64,
+    mapped: &mut std::collections::HashMap<u64, u64>,
 ) -> Result<(), String> {
     use sarvadrishti_virtio::virtio_gpu::ShmOp;
     let ops = gpu.gpu.take_shm_ops();
@@ -2598,24 +2615,45 @@ fn apply_gpu_shm_ops(
         return Ok(());
     }
     let base = pci_bus.bar64(3).unwrap_or(default_base);
+    // Ek op fail ho to bhi baaki unmaps zaroor lagao; pehla error aakhir me lautao.
+    let mut first_error = None;
+    let mut unmap_failed = false;
     for op in ops {
         match op {
             ShmOp::Map { offset, host_addr, len } => {
                 // SAFETY: backend ne `host_addr..+len` ko page-aligned blob memory ke roop me
                 // diya hai jo `UNMAP_BLOB`/`UNREF` (jo pehle `ShmOp::Unmap` queue karta hai) tak
                 // valid rehta hai; device ne offset/len ko BAR2 size ke andar validate kiya hai.
-                unsafe {
+                match unsafe {
                     part.map_host_range(host_addr as *mut std::ffi::c_void, base + offset, len, true)
+                } {
+                    Ok(()) => {
+                        mapped.insert(offset, base + offset);
+                    }
+                    Err(e) => {
+                        first_error.get_or_insert(format!("gpu blob map @{:#x}: {e}", base + offset));
+                    }
                 }
-                .map_err(|e| format!("gpu blob map @{:#x}: {e}", base + offset))?;
             }
             ShmOp::Unmap { offset, len } => {
-                part.unmap_range(base + offset, len)
-                    .map_err(|e| format!("gpu blob unmap @{:#x}: {e}", base + offset))?;
+                // Wahi GPA jahan map hua tha; guest ne baad me BAR2 hila diya ho to bhi.
+                let Some(gpa) = mapped.remove(&offset) else {
+                    continue;
+                };
+                if let Err(e) = part.unmap_range(gpa, len) {
+                    unmap_failed = true;
+                    first_error.get_or_insert(format!("gpu blob unmap @{gpa:#x}: {e}"));
+                }
+            }
+            ShmOp::Release { resource_id, unref } => {
+                // Unmap fail hua to memory free mat karo (leak use-after-free se behtar).
+                if !unmap_failed {
+                    gpu.gpu.release_blob(resource_id, unref);
+                }
             }
         }
     }
-    Ok(())
+    first_error.map_or(Ok(()), Err)
 }
 
 fn snapshot_gpu_rgba(gpu: &sarvadrishti_virtio::virtio_gpu::VirtioGpu2d) -> (u32, u32, Vec<u8>) {

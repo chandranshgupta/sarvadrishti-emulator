@@ -541,7 +541,9 @@ fn worker(rec: Recorder, adb: Adb, rx: Receiver<FocusCmd>, initial: Option<Focus
 
 fn install_apk(rec: &Recorder, adb: &Adb, path: &Path) -> Result<String, String> {
     let mut sp = rec.span("focus.install_apk");
-    let ps = path.to_str().ok_or("APK path is not UTF-8")?;
+    // Absolute path: '-' se shuru hone wali file adb ka option na ban jaye.
+    let abs = std::path::absolute(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let ps = abs.to_str().ok_or("APK path is not UTF-8")?;
     if !path.is_file() {
         let e = format!("not a file: {ps}");
         sp.fail(&e);

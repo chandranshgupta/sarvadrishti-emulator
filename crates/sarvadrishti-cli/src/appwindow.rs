@@ -15,7 +15,8 @@ pub fn find_scrcpy() -> Option<PathBuf> {
         return Some(PathBuf::from(p)).filter(|p| p.is_file());
     }
     let me = std::env::current_exe().ok()?;
-    me.ancestors().skip(1).take(4).find_map(find_under)
+    // Drive root par aksar koi bhi user likh sakta hai: wahan se scrcpy mat chalao.
+    me.ancestors().skip(1).take(4).filter(|d| d.parent().is_some()).find_map(find_under)
 }
 
 fn find_under(dir: &Path) -> Option<PathBuf> {

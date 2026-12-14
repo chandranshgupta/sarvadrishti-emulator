@@ -308,7 +308,7 @@ mod imp {
 
     #[link(name = "kernel32")]
     extern "system" {
-        fn LoadLibraryA(name: *const u8) -> *mut c_void;
+        fn LoadLibraryExA(name: *const u8, file: *mut c_void, flags: u32) -> *mut c_void;
         fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
     }
 
@@ -343,7 +343,8 @@ mod imp {
     fn load() -> Result<Api, HvError> {
         let dll = b"WinHvPlatform.dll\0";
         // SAFETY: string NUL-terminated hai.
-        let module = unsafe { LoadLibraryA(dll.as_ptr()) };
+        // 0x800 = LOAD_LIBRARY_SEARCH_SYSTEM32: exe folder me rakhi DLL load na ho.
+        let module = unsafe { LoadLibraryExA(dll.as_ptr(), std::ptr::null_mut(), 0x800) };
         if module.is_null() {
             return Err(HvError::new("LoadLibraryA(WinHvPlatform.dll)", -1));
         }

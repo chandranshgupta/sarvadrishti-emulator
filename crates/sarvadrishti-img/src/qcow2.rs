@@ -17,6 +17,8 @@ const MAGIC: [u8; 4] = [0x51, 0x46, 0x49, 0xfb];
 pub enum Qcow2Error {
     Io(std::io::Error),
     NotQcow2([u8; 4]),
+    /// Spec 9..=21 bits allow karta hai.
+    BadClusterBits(u32),
 }
 
 impl From<std::io::Error> for Qcow2Error {
@@ -30,6 +32,7 @@ impl fmt::Display for Qcow2Error {
         match self {
             Qcow2Error::Io(e) => write!(f, "io error: {e}"),
             Qcow2Error::NotQcow2(m) => write!(f, "not qcow2 (magic {:02x?})", m),
+            Qcow2Error::BadClusterBits(n) => write!(f, "bad qcow2 cluster_bits {n}"),
         }
     }
 }
@@ -73,6 +76,10 @@ pub fn read<R: Read + Seek>(r: &mut R) -> Result<Qcow2Header, Qcow2Error> {
     let backing_offset = u64be(&hdr, 8);
     let backing_size = u32be(&hdr, 16) as usize;
     let cluster_bits = u32be(&hdr, 20);
+    // `cluster_size()` shift karta hai: bahar ki value yahin reject.
+    if !(9..=21).contains(&cluster_bits) {
+        return Err(Qcow2Error::BadClusterBits(cluster_bits));
+    }
     let virtual_size = u64be(&hdr, 24);
     let incompatible_features = u64be(&hdr, 72);
 

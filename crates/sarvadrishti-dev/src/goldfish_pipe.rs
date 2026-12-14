@@ -7,6 +7,10 @@
 
 use std::collections::{HashMap, VecDeque};
 
+/// Ek write me itne bytes; per-pipe buffers bhi itne tak.
+const MAX_WRITE: usize = 1 << 20;
+const MAX_BUFFERED: usize = 256 * 1024;
+
 pub const GOLDFISH_PIPE_GPA: u64 = 0xD001_0000;
 pub const GOLDFISH_PIPE_SIZE: u64 = 0x2000;
 pub const GOLDFISH_PIPE_VERSION: u32 = 2;
@@ -284,7 +288,9 @@ impl GoldfishPipe {
                 break;
             };
             if let Some(src) = addr.checked_add(len).and_then(|end| mem.get(addr..end)) {
-                payload.extend_from_slice(src);
+                // Cap ke baad partial write: guest ko consumed count milta hai.
+                let room = MAX_WRITE - payload.len();
+                payload.extend_from_slice(&src[..src.len().min(room)]);
             }
         }
 
@@ -376,6 +382,9 @@ impl GoldfishPipe {
             }
         }
 
+        // Guest padhe hi nahi ya framing bheje hi nahi to buffers na badhein.
+        ch.tx_buf.truncate(MAX_BUFFERED);
+        ch.rx_queue.truncate(MAX_BUFFERED);
         if !ch.rx_queue.is_empty() {
             self.signalled.push((pipe_id, 2)); // WAKE_READ
         }

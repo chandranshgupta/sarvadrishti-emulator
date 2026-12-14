@@ -76,6 +76,8 @@ pub struct NatStats {
     pub bytes_out: u64,
     pub bytes_in: u64,
     pub blocked: u64,
+    /// Log cap ke baad jo attempts record nahi hue.
+    pub conn_log_dropped: u64,
 }
 
 /// Controlled-internet limits (analysis mode). `None` = koi limit nahi (everyday NAT).
@@ -104,6 +106,8 @@ pub struct ConnEntry {
 }
 
 const CONN_LOG_CAP: usize = 100_000;
+/// Ek saath itne hi connect / DNS threads; guest host threads khatam na kar sake.
+const MAX_PENDING: usize = 256;
 
 pub struct Nat {
     guest_ip: [u8; 4],
@@ -117,6 +121,8 @@ pub struct Nat {
     connect_rx: Receiver<(FlowKey, std::io::Result<TcpStream>)>,
     dns_tx: Sender<([u8; 4], u16, [u8; 4], Vec<u8>)>,
     dns_rx: Receiver<([u8; 4], u16, [u8; 4], Vec<u8>)>,
+    dns_inflight: usize,
+    recent_dns: std::collections::VecDeque<Instant>,
     isn_seed: u32,
     pub stats: NatStats,
     /// Resolved/queried domains (analysis log).
@@ -130,7 +136,13 @@ pub fn destination_allowed(dst: [u8; 4], gateway: [u8; 4]) -> bool {
     let ip = Ipv4Addr::from(dst);
     // 100.64.0.0/10 (CGNAT) ke liye std helper stable nahi hai, isliye manual check.
     let cgnat = dst[0] == 100 && (dst[1] & 0xC0) == 64;
-    !(ip.is_loopback()
+    // Baaki special-use: 0/8, IETF, documentation, benchmarking, reserved 240/4.
+    let special = matches!(
+        dst,
+        [0, ..] | [192, 0, 0, _] | [192, 0, 2, _] | [198, 18 | 19, ..] | [198, 51, 100, _] | [203, 0, 113, _] | [240..=255, ..]
+    );
+    !(special
+        || ip.is_loopback()
         || ip.is_unspecified()
         || ip.is_broadcast()
         || ip.is_multicast()
@@ -160,7 +172,7 @@ impl Nat {
             while self.recent_flows.front().is_some_and(|t| now.duration_since(*t).as_secs() >= 60) {
                 self.recent_flows.pop_front();
             }
-            if self.recent_flows.len() as u32 >= l.max_new_flows_per_min || self.stats.bytes_out + self.stats.bytes_in >= l.max_bytes {
+            if self.recent_flows.len() as u32 >= l.max_new_flows_per_min || self.over_byte_cap() {
                 "blocked-limit"
             } else {
                 self.recent_flows.push_back(now);
@@ -169,13 +181,24 @@ impl Nat {
         } else {
             "allowed"
         };
+        self.log_conn(proto, dst, dport, verdict);
+        verdict == "allowed"
+    }
+
+    /// Attempt ko log karo; cap ke baad chupchap nahi, ginti rakho.
+    fn log_conn(&mut self, proto: &'static str, dst: [u8; 4], dport: u16, verdict: &'static str) {
         if self.conn_log.len() < CONN_LOG_CAP {
             self.conn_log.push(ConnEntry { ms: self.started.elapsed().as_millis(), proto, dst, dport, verdict });
+        } else {
+            self.stats.conn_log_dropped += 1;
         }
         if verdict != "allowed" {
             self.stats.blocked += 1;
         }
-        verdict == "allowed"
+    }
+
+    fn over_byte_cap(&self) -> bool {
+        self.limits.is_some_and(|l| self.stats.bytes_out + self.stats.bytes_in >= l.max_bytes)
     }
 
     pub fn new(guest_ip: [u8; 4]) -> Self {
@@ -189,6 +212,8 @@ impl Nat {
             connect_rx,
             dns_tx,
             dns_rx,
+            dns_inflight: 0,
+            recent_dns: std::collections::VecDeque::new(),
             isn_seed: 0x5A5A_0000,
             limits: None,
             recent_flows: std::collections::VecDeque::new(),
@@ -241,7 +266,8 @@ impl Nat {
                     Vec::new()
                 };
             }
-            if !self.admit("tcp", dst, dport, gateway) {
+            let pending = self.tcp.values().filter(|f| f.phase == TcpPhase::Connecting).count();
+            if pending >= MAX_PENDING || !self.admit("tcp", dst, dport, gateway) {
                 return vec![rst_for(0, seq.wrapping_add(1))];
             }
             self.isn_seed = self.isn_seed.wrapping_add(0x0001_0F13);
@@ -266,13 +292,15 @@ impl Nat {
             );
             let tx = self.connect_tx.clone();
             let addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::from(dst), dport));
-            std::thread::spawn(move || {
+            // `thread::spawn` fail hone par panic karta hai; Builder fail ho to flow timeout se hat jaata hai.
+            let _ = std::thread::Builder::new().spawn(move || {
                 let r = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT);
                 let _ = tx.send((key, r));
             });
             return Vec::new();
         }
 
+        let capped = self.over_byte_cap();
         let Some(f) = self.tcp.get_mut(&key) else {
             // Unknown flow: RST (guest hang na kare).
             if flags & ACK != 0 {
@@ -300,7 +328,7 @@ impl Nat {
         }
 
         let mut need_ack = false;
-        if !payload.is_empty() {
+        if !payload.is_empty() && !capped {
             if seq == f.rcv_nxt && f.to_host.len() + payload.len() <= TO_HOST_CAP && !f.guest_fin {
                 f.to_host.extend_from_slice(payload);
                 f.rcv_nxt = f.rcv_nxt.wrapping_add(payload.len() as u32);
@@ -326,6 +354,9 @@ impl Nat {
         if !self.udp.contains_key(&key) && !self.admit("udp", dst, dport, gateway) {
             return;
         }
+        if self.over_byte_cap() {
+            return;
+        }
         if !self.udp.contains_key(&key) {
             let Ok(sock) = UdpSocket::bind("0.0.0.0:0") else { return };
             if sock.connect(SocketAddrV4::new(Ipv4Addr::from(dst), dport)).is_err() || sock.set_nonblocking(true).is_err() {
@@ -346,14 +377,42 @@ impl Nat {
     pub fn on_dns(&mut self, guest_ip: [u8; 4], sport: u16, server: [u8; 4], query: &[u8]) {
         let Some((name, qtype, q_end)) = parse_question(query) else { return };
         self.stats.dns_queries += 1;
-        self.domains.push(name.clone());
+        if self.domains.len() < CONN_LOG_CAP {
+            self.domains.push(name.clone());
+        }
+        // DNS bhi policy aur log se guzre: controlled mode me alag rate (flows ka 4 guna) aur byte cap.
+        let mut allowed = self.dns_inflight < MAX_PENDING && !self.over_byte_cap();
+        if let Some(l) = self.limits {
+            let now = Instant::now();
+            while self.recent_dns.front().is_some_and(|t| now.duration_since(*t).as_secs() >= 60) {
+                self.recent_dns.pop_front();
+            }
+            allowed &= (self.recent_dns.len() as u32) < l.max_new_flows_per_min.saturating_mul(4);
+            if allowed {
+                self.recent_dns.push_back(now);
+            }
+        }
+        self.log_conn("dns", server, 53, if allowed { "allowed" } else { "blocked-limit" });
+        if !allowed {
+            return;
+        }
         let tx = self.dns_tx.clone();
         let query = query[..q_end].to_vec();
-        std::thread::spawn(move || {
-            let answer = resolve(&name, qtype);
+        let filter = self.limits.is_some();
+        let spawned = std::thread::Builder::new().spawn(move || {
+            // Controlled mode: private / host addresses jawab me nahi (LAN ka naksha na mile).
+            let answer = resolve(&name, qtype).map(|mut v| {
+                if filter {
+                    v.retain(|ip| destination_allowed(ip.octets(), [10, 0, 2, 2]));
+                }
+                v
+            });
             let resp = build_dns_response(&query, answer);
             let _ = tx.send((guest_ip, sport, server, resp));
         });
+        if spawned.is_ok() {
+            self.dns_inflight += 1;
+        }
     }
 
     /// Host side se aaye events -> guest frames. `budget` = max frames (RX backlog control).
@@ -363,7 +422,19 @@ impl Nat {
 
         // DNS answers
         while let Ok((guest_ip, sport, server, resp)) = self.dns_rx.try_recv() {
+            self.dns_inflight = self.dns_inflight.saturating_sub(1);
             out.push(sink.udp(server, 53, guest_ip, sport, &resp));
+        }
+
+        // Byte cap poora: chalte flows bhi band, sirf naye nahi.
+        if self.over_byte_cap() {
+            for ((sport, dst, dport), f) in self.tcp.drain() {
+                out.push(sink.tcp(dst, dport, gip, sport, f.snd_nxt, f.rcv_nxt, RST | ACK, false, &[]));
+                if let Some(s) = f.stream {
+                    let _ = s.shutdown(Shutdown::Both);
+                }
+            }
+            self.udp.clear();
         }
 
         // Finished connects
@@ -513,6 +584,8 @@ pub fn parse_question(q: &[u8]) -> Option<(String, u16, usize)> {
         i += len;
     }
     let qtype = u16::from_be_bytes([*q.get(i)?, *q.get(i + 1)?]);
+    // QTYPE ke baad QCLASS ke 2 byte bhi hone chahiye; warna caller ka `query[..q_end]` panic karta hai.
+    q.get(i + 2..i + 4)?;
     Some((labels.join("."), qtype, i + 4))
 }
 
@@ -563,6 +636,17 @@ pub fn build_dns_response(query: &[u8], answer: Option<Vec<Ipv4Addr>>) -> Vec<u8
 
 #[cfg(test)]
 mod tests {
+    /// QCLASS ke bina kata hua query: reject ho, slice panic (abort) na ho.
+    #[test]
+    fn truncated_dns_question_is_rejected() {
+        let mut q = vec![0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, b'a', 0, 0, 1];
+        assert!(super::parse_question(&q).is_none(), "QCLASS gayab");
+        q.push(0);
+        assert!(super::parse_question(&q).is_none(), "QCLASS aadha");
+        q.push(1);
+        assert_eq!(super::parse_question(&q).map(|p| p.2), Some(q.len()));
+    }
+
     use super::*;
     use std::net::TcpListener;
 
@@ -762,6 +846,19 @@ mod tests {
         assert_eq!(&r[r.len() - 4..], &[1, 2, 3, 4]);
         let nx = build_dns_response(&q, None);
         assert_eq!(nx[3] & 0x0F, 3);
+    }
+
+    #[test]
+    fn controlled_mode_hides_private_answers_and_logs_dns() {
+        let mut nat = Nat::new([10, 0, 2, 15]);
+        nat.set_limits(Limits::CONTROLLED);
+        let mut q = vec![0x12, 0x34, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0, 9];
+        q.extend_from_slice(b"localhost");
+        q.extend_from_slice(&[0, 0, 1, 0, 1]);
+        nat.on_dns([10, 0, 2, 15], 3333, [10, 0, 2, 3], &q);
+        let f = poll_until(&mut nat, |a| !a.is_empty());
+        assert!(!f[0].ends_with(&[127, 0, 0, 1]), "{:?}", f[0]);
+        assert_eq!((nat.conn_log()[0].proto, nat.conn_log()[0].verdict), ("dns", "allowed"));
     }
 
     #[test]

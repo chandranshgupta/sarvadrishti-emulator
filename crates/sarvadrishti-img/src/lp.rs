@@ -111,6 +111,9 @@ fn name36(s: &[u8]) -> String {
         .to_string()
 }
 
+/// Asli super images ki tables kuch KiB hoti hain.
+const MAX_TABLE_BYTES: u64 = 16 << 20;
+
 struct TableDesc {
     offset: u32,
     num_entries: u32,
@@ -154,9 +157,13 @@ pub fn parse<R: Read + Seek>(r: &mut R, super_offset: u64) -> Result<SuperLayout
     }
 
     let tables_base = super_offset + HEADER_OFFSET + header_size as u64;
-    let read_table = |r: &mut R, d: &TableDesc| -> Result<Vec<u8>, LpError> {
-        let len = d.num_entries as usize * d.entry_size as usize;
-        let mut buf = vec![0u8; len];
+    // Count aur entry size file se aate hain: allocate / slice karne se pehle check.
+    let read_table = |r: &mut R, d: &TableDesc, min_entry: u32| -> Result<Vec<u8>, LpError> {
+        let len = d.num_entries as u64 * d.entry_size as u64;
+        if (d.num_entries != 0 && d.entry_size < min_entry) || len > MAX_TABLE_BYTES {
+            return Err(LpError::Malformed("table entry count or size out of range"));
+        }
+        let mut buf = vec![0u8; len as usize];
         r.seek(SeekFrom::Start(tables_base + d.offset as u64))?;
         r.read_exact(&mut buf)?;
         Ok(buf)
@@ -166,9 +173,9 @@ pub fn parse<R: Read + Seek>(r: &mut R, super_offset: u64) -> Result<SuperLayout
     let ext_desc = desc(&hdr, 1);
     let group_desc = desc(&hdr, 2);
 
-    let part_blob = read_table(r, &part_desc)?;
-    let ext_blob = read_table(r, &ext_desc)?;
-    let group_blob = read_table(r, &group_desc)?;
+    let part_blob = read_table(r, &part_desc, 52)?;
+    let ext_blob = read_table(r, &ext_desc, 24)?;
+    let group_blob = read_table(r, &group_desc, 48)?;
 
     let mut extents = Vec::with_capacity(ext_desc.num_entries as usize);
     for i in 0..ext_desc.num_entries as usize {

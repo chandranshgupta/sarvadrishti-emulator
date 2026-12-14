@@ -48,7 +48,11 @@ async fn background(args: Vec<String>) -> Result<String, String> {
 }
 
 fn valid_package(s: &str) -> bool {
-    s.len() <= 200 && s.contains('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
+    s.len() <= 200
+        && s.contains('.')
+        && !s.starts_with('.')
+        && !s.contains("..")
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
 }
 
 #[derive(Serialize, Deserialize)]
@@ -150,7 +154,9 @@ pub async fn save_settings(settings: SettingsDto) -> Result<(), String> {
     // Mode/network chalte phone me nahi badalte: analysis ki guarantee beech me dheeli na ho.
     let current = Settings::load();
     if (current.mode != s.mode || current.analysis_net != s.analysis_net) && s.setup_done {
-        let running = phone_status().await.ok().and_then(|v| v.get("running").and_then(|r| r.as_bool())).unwrap_or(false);
+        // Probe fail = pata nahi: tab badlav rok do, "band hai" mat maano.
+        let status = phone_status().await.map_err(|e| format!("cannot check that the phone is stopped: {e}"))?;
+        let running = status.get("running").and_then(|r| r.as_bool()).unwrap_or(true);
         if running {
             return Err("Stop the phone before changing the mode or its network.".into());
         }

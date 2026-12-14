@@ -24,7 +24,12 @@ pub enum Lz4Error {
     Truncated(&'static str),
     /// Back-reference output se pehle ka point kar raha hai.
     BadOffset,
+    /// Decoded size `MAX_OUTPUT` se badi (decompression bomb).
+    TooLarge,
 }
+
+/// Ramdisks 100 MB ke aas-paas hote hain; isse upar bomb maano.
+const MAX_OUTPUT: usize = 1 << 30;
 
 impl fmt::Display for Lz4Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -32,6 +37,7 @@ impl fmt::Display for Lz4Error {
             Lz4Error::NotLz4(m) => write!(f, "not LZ4 (magic {:02x?})", m),
             Lz4Error::Truncated(what) => write!(f, "truncated LZ4 while reading {what}"),
             Lz4Error::BadOffset => write!(f, "LZ4 back-reference before start of output"),
+            Lz4Error::TooLarge => write!(f, "LZ4 output exceeds the size limit"),
         }
     }
 }
@@ -97,6 +103,9 @@ fn legacy(src: &[u8]) -> Result<Decoded, Lz4Error> {
         let chunk = &src[after_header..after_header + size];
         i = after_header + size;
         if stored {
+            if out.len() + chunk.len() > MAX_OUTPUT {
+                return Err(Lz4Error::TooLarge);
+            }
             out.extend_from_slice(chunk);
         } else {
             decode_block(chunk, &mut out)?;
@@ -184,6 +193,9 @@ fn decode_block(src: &[u8], out: &mut Vec<u8>) -> Result<(), Lz4Error> {
         if i + lit > src.len() {
             return Err(Lz4Error::Truncated("literals"));
         }
+        if out.len() + lit > MAX_OUTPUT {
+            return Err(Lz4Error::TooLarge);
+        }
         out.extend_from_slice(&src[i..i + lit]);
         i += lit;
 
@@ -215,6 +227,9 @@ fn decode_block(src: &[u8], out: &mut Vec<u8>) -> Result<(), Lz4Error> {
 
         if off == 0 || off > out.len() {
             return Err(Lz4Error::BadOffset);
+        }
+        if out.len() + mlen > MAX_OUTPUT {
+            return Err(Lz4Error::TooLarge);
         }
         let start = out.len() - off;
         for k in 0..mlen {

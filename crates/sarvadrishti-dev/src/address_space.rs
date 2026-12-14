@@ -238,7 +238,14 @@ impl AddressSpace {
             return EINVAL;
         };
         // Is block ke andar bachi hui host allocations bhi hatao.
-        let (start, end) = (self.phys_start + off, self.phys_start + off + len);
+        // phys_start guest register se aata hai: wrap ho to kuch match mat karo (range panic nahi).
+        let Some((start, end)) = self
+            .phys_start
+            .checked_add(off)
+            .and_then(|s| s.checked_add(len).map(|e| (s, e)))
+        else {
+            return 0;
+        };
         for st in self.handles.values_mut() {
             let inside: Vec<u64> = st.host_allocs.range(start..end).map(|(g, _)| *g).collect();
             for gpa in inside {
@@ -310,8 +317,11 @@ impl AddressSpace {
         if gpa & 0xFFF != 0 || !self.in_block(gpa, len) {
             return FAIL;
         }
+        let Some(end) = gpa.checked_add(len) else {
+            return FAIL;
+        };
         let overlaps = self.handles.values().any(|st| {
-            st.host_allocs.range(..gpa + len).next_back().is_some_and(|(&g, &l)| g + l > gpa)
+            st.host_allocs.range(..end).next_back().is_some_and(|(&g, &l)| g.saturating_add(l) > gpa)
         });
         if overlaps {
             return FAIL;

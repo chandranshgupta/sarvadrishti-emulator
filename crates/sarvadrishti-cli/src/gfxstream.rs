@@ -346,6 +346,36 @@ pub fn default_lib_dir() -> Option<PathBuf> {
         .find(|d| d.join("libgfxstream_backend.dll").is_file())
 }
 
+/// gfxstream C API ids ko `int` leti hai: sign bit wali ids kabhi aage na jayein.
+fn check_id(id: u32) -> Result<(), u32> {
+    if i32::try_from(id).is_ok() {
+        Ok(())
+    } else {
+        Err(sarvadrishti_virtio::virtio_gpu::RESP_ERR_INVALID_RESOURCE_ID)
+    }
+}
+
+/// Verify se load tak DLL badli na ja sake: write/delete share ke bina khuli rakho (process bhar).
+#[cfg(windows)]
+fn pin_dlls(dirs: &[&Path]) -> Result<(), String> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    for dir in dirs {
+        for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("dll")) {
+                let file = std::fs::OpenOptions::new()
+                    .read(true)
+                    .share_mode(FILE_SHARE_READ)
+                    .open(&path)
+                    .map_err(|e| format!("lock {}: {e}", path.display()))?;
+                std::mem::forget(file);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn load(lib_dir: &Path, gl: HostGl, allow_unsigned: bool) -> Result<&'static Api, String> {
     let dll = lib_dir.join("libgfxstream_backend.dll");
     if !dll.is_file() {
@@ -364,6 +394,8 @@ fn load(lib_dir: &Path, gl: HostGl, allow_unsigned: bool) -> Result<&'static Api
     if allow_unsigned {
         eprintln!("warning: --gpu-allow-unsigned: skipping Authenticode check of {}", lib_dir.display());
     } else {
+        #[cfg(windows)]
+        pin_dlls(&[lib_dir, &gl_dir])?;
         let n = verify_runtime(lib_dir, &gl_dir)
             .map_err(|e| format!("refusing to load gfxstream: {e} (use --gpu-allow-unsigned for custom builds)"))?;
         println!("gpu dll signatures     : {n} DLLs verified (Google LLC)");
@@ -642,6 +674,7 @@ impl Gpu3dBackend for GfxstreamBackend {
     }
 
     fn ctx_create(&mut self, ctx_id: u32, context_init: u32, name: &[u8]) -> Result<(), u32> {
+        check_id(ctx_id)?;
         self.stats.contexts += 1;
         // SAFETY: name ptr+len valid hain (nlen gfxstream ko diya jaata hai, NUL zaroori nahi).
         let rc = unsafe {
@@ -657,18 +690,23 @@ impl Gpu3dBackend for GfxstreamBackend {
     }
 
     fn ctx_attach_resource(&mut self, ctx_id: u32, resource_id: u32) -> Result<(), u32> {
+        check_id(ctx_id)?;
+        check_id(resource_id)?;
         // SAFETY: plain FFI call.
         unsafe { (self.api.ctx_attach_resource)(ctx_id as c_int, resource_id as c_int) };
         Ok(())
     }
 
     fn ctx_detach_resource(&mut self, ctx_id: u32, resource_id: u32) -> Result<(), u32> {
+        check_id(ctx_id)?;
+        check_id(resource_id)?;
         // SAFETY: plain FFI call.
         unsafe { (self.api.ctx_detach_resource)(ctx_id as c_int, resource_id as c_int) };
         Ok(())
     }
 
     fn resource_create_3d(&mut self, a: &Resource3dArgs) -> Result<(), u32> {
+        check_id(a.resource_id)?;
         self.stats.resources += 1;
         let mut args = ResourceCreateArgs {
             handle: a.resource_id,
@@ -689,6 +727,7 @@ impl Gpu3dBackend for GfxstreamBackend {
     }
 
     fn resource_create_blob(&mut self, a: &BlobArgs, iovs: &[HostIov]) -> Result<(), u32> {
+        check_id(a.resource_id)?;
         self.stats.blobs += 1;
         let cb = CreateBlob { blob_mem: a.blob_mem, blob_flags: a.blob_flags, blob_id: a.blob_id, size: a.size };
         let v = Self::to_iovecs(iovs);

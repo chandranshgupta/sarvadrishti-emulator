@@ -15,6 +15,10 @@ pub const F_SIZE: u64 = 1 << 0;
 pub const F_MULTIPORT: u64 = 1 << 1;
 pub const CONSOLE_FEATURES: u64 = F_SIZE | F_MULTIPORT;
 pub const MAX_NR_PORTS: u32 = 3;
+/// Guest-driven buffers ki upper limits.
+const MAX_LOG_LINE: usize = 64 * 1024;
+const MAX_LOG_LINES: usize = 10_000;
+const MAX_PENDING_CTL: usize = 64;
 /// Port 2: named `"modem"` (guest RIL `vendor.qemu.vport.modem`), queues 6 (RX) / 7 (TX).
 pub const MODEM_PORT: u32 = 2;
 /// `2 * (MAX_NR_PORTS + 1)` queues: per-port RX/TX + control RX/TX.
@@ -213,12 +217,19 @@ impl VirtioConsoleMmio {
 
     fn push_logcat_bytes(&mut self, bytes: &[u8]) {
         for &b in bytes {
-            if b == b'\n' {
+            // Newline kabhi na aaye to bhi line cap par flush; queue bhi bounded.
+            if b == b'\n' || self.port1_buf.len() >= MAX_LOG_LINE {
+                if b != b'\n' {
+                    self.port1_buf.push(b);
+                }
                 let line = String::from_utf8_lossy(&self.port1_buf)
                     .trim_end_matches('\r')
                     .to_string();
                 self.port1_buf.clear();
                 if !line.is_empty() {
+                    if self.logcat_lines.len() >= MAX_LOG_LINES {
+                        self.logcat_lines.pop_front();
+                    }
                     self.logcat_lines.push_back(line);
                 }
             } else {
@@ -242,7 +253,10 @@ impl VirtioConsoleMmio {
                 let id = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
                 let event = u16::from_le_bytes([buf[4], buf[5]]);
                 let value = u16::from_le_bytes([buf[6], buf[7]]);
-                self.handle_ctl_msg(id, event, value);
+                // Guest replies ke liye RX buffer na de to naye control messages ignore.
+                if self.pending_ctl.len() < MAX_PENDING_CTL {
+                    self.handle_ctl_msg(id, event, value);
+                }
             }
             self.transport.queues[3].push_used(mem, head, 0)?;
             handled = true;

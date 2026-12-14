@@ -73,7 +73,7 @@ fn hardware_gpu() -> bool {
         flags: u32,
     }
     extern "system" {
-        fn LoadLibraryW(name: *const u16) -> *mut c_void;
+        fn LoadLibraryExW(name: *const u16, file: *mut c_void, flags: u32) -> *mut c_void;
         fn GetProcAddress(m: *mut c_void, name: *const u8) -> *mut c_void;
         fn FreeLibrary(m: *mut c_void) -> i32;
     }
@@ -84,7 +84,8 @@ fn hardware_gpu() -> bool {
     // SAFETY: system DLL; COM vtable slots DXGI ke documented layout se (IDXGIFactory1::EnumAdapters1 = 12,
     // IDXGIAdapter1::GetDesc1 = 10, Release = 2). Har COM object release hota hai.
     unsafe {
-        let m = LoadLibraryW(name.as_ptr());
+        // 0x800 = LOAD_LIBRARY_SEARCH_SYSTEM32: exe folder me rakhi DLL load na ho.
+        let m = LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), 0x800);
         if m.is_null() {
             return false;
         }

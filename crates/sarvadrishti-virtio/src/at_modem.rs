@@ -59,6 +59,10 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02X}")).collect()
 }
 
+/// Guest-driven buffers ki upper limits.
+const MAX_PENDING_OUTPUT: usize = 64 * 1024;
+const MAX_UNKNOWN: usize = 256;
+
 /// `AT+CRSM=<cmd>,<fileid>,<p1>,<p2>,<p3>[,...]` -> `+CRSM: sw1,sw2[,"data"]`.
 /// GET RESPONSE ka 15-byte 2G (SIM) format diya jaata hai, jo Android IccFileHandler parse karta hai.
 fn crsm(args: &str) -> String {
@@ -85,8 +89,12 @@ fn crsm(args: &str) -> String {
         }
         // READ BINARY (offset p1:p2, length p3; 0 = rest).
         176 => {
-            let off = ((f.get(2).copied().unwrap_or(0) as usize) << 8) | f.get(3).copied().unwrap_or(0) as usize;
-            let len = f.get(4).copied().unwrap_or(0) as usize;
+            // p1/p2/p3 ek-ek byte hain; bahar ki value (negative bhi) reject, warna slice panic.
+            let byte = |i: usize| u8::try_from(f.get(i).copied().unwrap_or(0)).ok().map(usize::from);
+            let (Some(p1), Some(p2), Some(len)) = (byte(2), byte(3), byte(4)) else {
+                return "+CRSM: 103,0".into(); // 6700: wrong length
+            };
+            let off = (p1 << 8) | p2;
             if off >= data.len() {
                 return "+CRSM: 107,0".into(); // 6B00: wrong offset
             }
@@ -161,6 +169,10 @@ impl AtModem {
     }
 
     fn reply(&mut self, lines: &[String], ok: bool) {
+        // Guest padhe hi nahi to replies host RAM me jama na hon.
+        if self.out.len() >= MAX_PENDING_OUTPUT {
+            return;
+        }
         for l in lines {
             self.out.extend_from_slice(b"\r\n");
             self.out.extend_from_slice(l.as_bytes());
@@ -288,7 +300,9 @@ impl AtModem {
         }
         // Queries jo hum nahi jaante: ERROR (RIL galat value assume na kare).
         let key: String = cmd.chars().take_while(|c| *c != '=' && *c != '?').collect();
-        self.unknown.insert(key);
+        if self.unknown.len() < MAX_UNKNOWN {
+            self.unknown.insert(key);
+        }
         if cmd.ends_with('?') {
             self.reply(&[], false)
         } else {
@@ -304,6 +318,18 @@ mod tests {
     fn run(m: &mut AtModem, cmd: &str) -> String {
         m.feed(format!("{cmd}\r").as_bytes());
         String::from_utf8(m.take_output(usize::MAX)).unwrap()
+    }
+
+    #[test]
+    fn hostile_input_is_bounded() {
+        let mut m = AtModem::new();
+        assert!(run(&mut m, "AT+CRSM=176,12258,0,5,-1").contains("+CRSM: 103,0"));
+        assert!(run(&mut m, "AT+CRSM=176,12258,-1,0,4").contains("+CRSM: 103,0"));
+        for i in 0..5000 {
+            m.feed(format!("AT+ZZ{i}\r").as_bytes());
+        }
+        assert!(m.unknown.len() <= MAX_UNKNOWN);
+        assert!(m.take_output(usize::MAX).len() < MAX_PENDING_OUTPUT + 4096);
     }
 
     #[test]

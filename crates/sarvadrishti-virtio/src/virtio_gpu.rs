@@ -197,6 +197,8 @@ pub struct RetiredFence {
 pub enum ShmOp {
     /// Map `len` bytes at host address `host_addr` to `shm_base + offset`.
     Map { offset: u64, host_addr: usize, len: u64 },
+    /// Backend ka blob memory chhodo - VMM ise `Unmap` lagane ke BAAD hi chalaye (`release_blob`).
+    Release { resource_id: u32, unref: bool },
     /// Remove the mapping at `shm_base + offset`.
     Unmap { offset: u64, len: u64 },
 }
@@ -340,6 +342,21 @@ impl VirtioGpu2d {
     }
 
     /// Pending shared-memory map/unmap ops (VMM inhe WHPX par apply karta hai).
+    /// `ShmOp::Release` lagao: ab guest mapping hat chuki hai.
+    pub fn release_blob(&mut self, resource_id: u32, unref: bool) {
+        if let Some(backend) = self.backend.as_mut() {
+            let _ = backend.unmap_blob(resource_id);
+            if unref {
+                let _ = backend.resource_unref(resource_id);
+            }
+        }
+    }
+
+    /// Koi release pending hai? Tab controlq yahin rukti hai taaki order bana rahe.
+    pub fn release_pending(&self) -> bool {
+        self.shm_ops.iter().any(|op| matches!(op, ShmOp::Release { .. }))
+    }
+
     pub fn take_shm_ops(&mut self) -> Vec<ShmOp> {
         std::mem::take(&mut self.shm_ops)
     }
@@ -534,12 +551,14 @@ impl VirtioGpu2d {
                     return Some(Response::code(RESP_ERR_UNSPEC));
                 }
                 let res = rd32(req, 24);
-                if let Some((offset, len)) = self.mapped_blobs.remove(&res) {
-                    let _ = backend.unmap_blob(res);
-                    self.shm_ops.push(ShmOp::Unmap { offset, len });
-                }
                 if self.scanout_resource_id == res {
                     self.scanout_resource_id = 0;
+                }
+                // Mapped blob: pehle GPA unmap, phir backend free (warna guest freed memory dekhta hai).
+                if let Some((offset, len)) = self.mapped_blobs.remove(&res) {
+                    self.shm_ops.push(ShmOp::Unmap { offset, len });
+                    self.shm_ops.push(ShmOp::Release { resource_id: res, unref: true });
+                    return Some(Response::from_result(Ok(())));
                 }
                 Response::from_result(backend.resource_unref(res))
             }
@@ -653,7 +672,8 @@ impl VirtioGpu2d {
                     return Some(Response::code(RESP_ERR_INVALID_RESOURCE_ID));
                 };
                 self.shm_ops.push(ShmOp::Unmap { offset, len });
-                Response::from_result(backend.unmap_blob(res))
+                self.shm_ops.push(ShmOp::Release { resource_id: res, unref: false });
+                Response::from_result(Ok(()))
             }
             CMD_SET_SCANOUT => {
                 if req.len() < 48 {
@@ -1060,6 +1080,10 @@ impl VirtioGpuMmio {
                     done += 1;
                 }
             }
+            // Release pending: VMM pehle unmap lagaye, tabhi agla command (same id reuse safe).
+            if self.gpu.release_pending() {
+                break;
+            }
         }
         done += self.poll_fences(mem)?;
         if done > 0 {
@@ -1457,7 +1481,10 @@ mod tests {
         let mut u = hdr(CMD_RESOURCE_UNMAP_BLOB, 7, 32);
         u[24..28].copy_from_slice(&11u32.to_le_bytes());
         assert_eq!(gpu.handle_cmd(&u), RESP_OK_NODATA);
-        assert_eq!(gpu.take_shm_ops(), vec![ShmOp::Unmap { offset: 0x10000, len: 0x2000 }]);
+        assert_eq!(
+            gpu.take_shm_ops(),
+            vec![ShmOp::Unmap { offset: 0x10000, len: 0x2000 }, ShmOp::Release { resource_id: 11, unref: false }]
+        );
         assert_eq!(gpu.handle_cmd(&u), RESP_ERR_INVALID_RESOURCE_ID);
     }
 
@@ -1471,7 +1498,13 @@ mod tests {
         let mut u = hdr(CMD_RESOURCE_UNREF, 0, 32);
         u[24..28].copy_from_slice(&11u32.to_le_bytes());
         assert_eq!(gpu.handle_cmd(&u), RESP_OK_NODATA);
-        assert_eq!(gpu.take_shm_ops(), vec![ShmOp::Unmap { offset: 0, len: 0x2000 }]);
+        assert_eq!(
+            gpu.take_shm_ops(),
+            vec![ShmOp::Unmap { offset: 0, len: 0x2000 }, ShmOp::Release { resource_id: 11, unref: true }]
+        );
+        // Backend tab tak free nahi hota jab tak VMM unmap ke baad release na kare.
+        assert!(st.borrow().calls.is_empty());
+        gpu.release_blob(11, true);
         assert_eq!(st.borrow().calls, vec!["unmap 11", "unref 11"]);
     }
 

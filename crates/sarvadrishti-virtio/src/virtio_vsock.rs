@@ -88,6 +88,10 @@ struct VsockConn {
     to_host: VecDeque<u8>,
 }
 
+/// Guest-driven queues ki upper limits.
+const MAX_RX_PACKETS: usize = 4096;
+const MAX_TO_HOST: usize = 4 * 1024 * 1024;
+
 /// VirtIO-vsock device state.
 #[derive(Debug)]
 pub struct VirtioVsockMmio {
@@ -119,6 +123,10 @@ impl VirtioVsockMmio {
     }
 
     fn enqueue_pkt(&mut self, hdr: VsockHdr, payload: &[u8]) {
+        // Guest RX buffers na de to control packets drop (credit cumulative hai); data packets rakho.
+        if hdr.op != OP_RW && self.rx_queue.len() >= MAX_RX_PACKETS {
+            return;
+        }
         let mut pkt = Vec::with_capacity(HDR_LEN + payload.len());
         pkt.extend_from_slice(&hdr.encode());
         pkt.extend_from_slice(payload);
@@ -283,6 +291,10 @@ impl VirtioVsockMmio {
             }
             OP_RW => {
                 if let Some(conn) = self.conns.get_mut(&key) {
+                    // Host drain na kar paye to cap ke baad bytes drop (hostile guest credit ignore kare).
+                    if conn.to_host.len() + payload.len() > MAX_TO_HOST {
+                        return;
+                    }
                     conn.to_host.extend(payload);
                     conn.tx_cnt = conn.tx_cnt.wrapping_add(payload.len() as u32);
                     conn.peer_buf_alloc = hdr.buf_alloc;

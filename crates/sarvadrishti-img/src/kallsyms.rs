@@ -253,7 +253,17 @@ fn find_num_syms(
     let token_table = image.get(table_start..)?;
     let scan_from = table_start.saturating_sub(MAX_SCAN);
     let mut p = scan_from;
+    // Hostile RAM dump har offset par lakhon naam walk na karwaye: kul budget.
+    let mut budget = 64 * MAX_SYMS;
     while p + 4 <= table_start {
+        let n = u32_at(image, p)? as usize;
+        let plausible = n > 0
+            && n <= MAX_SYMS
+            && p >= 8
+            && u64_at(image, p - 8).is_some_and(|b| b >= 0xffff_8000_0000_0000);
+        if plausible {
+            budget = budget.checked_sub(n)?;
+        }
         if let Some(hit) = try_num_syms(image, p, table_start, token_table, token_index) {
             return Some(hit);
         }
