@@ -757,6 +757,18 @@
     .arch-grid { grid-template-columns: 1fr; }
     .stage-dual { grid-template-columns: 1fr; }
   }
+  /* ---- Updates: simple timeline, relative time JS se ---- */
+  #updates .live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #16a34a; margin-right: 10px; vertical-align: middle; }
+  ol.updates { list-style: none; margin: 0; padding: 0; }
+  ol.updates li { display: grid; grid-template-columns: 130px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+  ol.updates time { font: 600 .8rem var(--mono); color: var(--accent); padding-top: 3px; }
+  ol.updates p { margin: 4px 0 0; color: var(--muted); }
+  #updates .older summary { cursor: pointer; padding: 14px 0; color: var(--accent); }
+  @media (max-width: 560px) { ol.updates li { grid-template-columns: 1fr; gap: 4px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    #updates .live-dot { animation: livepulse 2s ease-out infinite; }
+    @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .5); } 100% { box-shadow: 0 0 0 10px rgba(22, 163, 74, 0); } }
+  }
 </style>
 </head>
 <body>
@@ -769,6 +781,7 @@
       <span class="ver-pill">v0.1.0-preview.2</span>
       <span class="spacer"></span>
       <nav class="nav-links" aria-label="Primary">
+        <a href="#updates">Updates</a>
         <a href="#what">What</a>
         <a href="#why">Why</a>
         <a href="#versus">Versus</a>
@@ -866,6 +879,29 @@
         <div class="lbl">No account, no phone-home, offline sinkhole mode</div>
       </div>
     </div>
+
+    <section id="updates" class="block">
+      <div class="sec-head">
+        <h2><span class="live-dot" aria-hidden="true"></span>What we have been doing</h2>
+        <p>The newest work is at the top.</p>
+      </div>
+      <ol class="updates">
+        <li><time datetime="2026-12-15T00:45:00+05:30" title="15 Dec 2026">15 Dec 2026</time><div><b>Made the app safer</b><p>We checked our own code for weak spots and fixed most of what we found. A bad app inside the phone now has a much harder time crashing or misusing your computer.</p></div></li>
+        <li><time datetime="2026-12-14T12:01:00+05:30" title="14 Dec 2026">14 Dec 2026</time><div><b>Ran a safety check on ourselves</b><p>We went through the whole program looking for ways it could be attacked, and wrote down every doubt.</p></div></li>
+        <li><time datetime="2026-12-13T16:33:00+05:30" title="13 Dec 2026">13 Dec 2026</time><div><b>Made this website easier to read</b><p>Shorter sections, one simple comparison chart, and the details tucked away until you want them.</p></div></li>
+      </ol>
+      <details class="older">
+        <summary>Show older work</summary>
+        <ol class="updates">
+        <li><time datetime="2026-12-13T03:06:00+05:30" title="13 Dec 2026">13 Dec 2026</time><div><b>Tested it next to other heavy tools</b><p>We ran it while Docker and Linux on Windows were also running, and shared what happened.</p></div></li>
+        <li><time datetime="2026-12-13T02:31:00+05:30" title="13 Dec 2026">13 Dec 2026</time><div><b>Compared it with other emulators</b><p>Every number about another product now shows where it came from.</p></div></li>
+        <li><time datetime="2026-12-13T02:09:00+05:30" title="13 Dec 2026">13 Dec 2026</time><div><b>Added a safe mode for risky apps</b><p>An offline mode with a pretend phone for looking at apps you do not trust. It also uses less memory.</p></div></li>
+        <li><time datetime="2026-12-09T17:11:00+05:30" title="9 Dec 2026">9 Dec 2026</time><div><b>Shared what comes next</b><p>Added a plan of upcoming work to this page.</p></div></li>
+        <li><time datetime="2026-12-09T05:10:00+05:30" title="9 Dec 2026">9 Dec 2026</time><div><b>Gave it a name and a one-click start</b><p>The project became Sarvadrishti, and a single double-click now sets it up.</p></div></li>
+        <li><time datetime="2026-12-09T04:50:00+05:30" title="9 Dec 2026">9 Dec 2026</time><div><b>First public version</b><p>Sarvadrishti was shared with everyone.</p></div></li>
+        </ol>
+      </details>
+    </section>
 
     <section id="what" class="block">
       <div class="sec-head">
@@ -1394,6 +1430,28 @@ Sarvadrishti.bat</code></pre>
   document.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const t = document.getElementById(a.dataset.open); if (t) { t.open = true; setTimeout(() => t.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }));
   // Swap table ki unchai tabhi naapo jab panel khula ho.
   document.querySelectorAll('details.more').forEach((x) => x.addEventListener('toggle', () => { if (x.open) dispatchEvent(new Event('resize')); }));
+})();
+</script>
+<script>
+// "just now / yesterday" jaisa time; JS band ho to HTML ki asli date dikhti hai.
+(function () {
+  var items = document.querySelectorAll('#updates time');
+  function ago(then) {
+    var now = new Date(), mins = Math.floor((now - then) / 60000);
+    if (mins < 2) return 'just now';
+    if (mins < 60) return mins + ' minutes ago';
+    var days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) -
+      new Date(then.getFullYear(), then.getMonth(), then.getDate())) / 86400000);
+    if (days === 0) { var h = Math.floor(mins / 60); return h === 1 ? '1 hour ago' : h + ' hours ago'; }
+    if (days === 1) return 'yesterday';
+    if (days < 30) return days + ' days ago';
+    return then.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function paint() {
+    items.forEach(function (t) { t.textContent = ago(new Date(t.getAttribute('datetime'))); });
+  }
+  paint();
+  setInterval(paint, 60000);
 })();
 </script>
 </body>
